@@ -74,8 +74,8 @@ window.NG = window.NG || {};
     },
     async set(k, v) {
       const rec = { at: Date.now(), v }; cmem[k] = rec;
-      const d = await db(); if (!d) return;
-      try { d.transaction('c', 'readwrite').objectStore('c').put(rec, k); } catch (e) { /* quota or private mode: memory copy still works */ }
+      const d = await db(); if (!d) return false; // answers whether it is on disk
+      return new Promise(res => { try { const t = d.transaction('c', 'readwrite'); t.oncomplete = () => res(true); t.onabort = () => res(false); t.objectStore('c').put(rec, k); } catch (e) { res(false); /* quota or private mode: memory copy still works */ } });
     },
     async prune(maxAge) {
       const d = await db(); if (!d) return;
