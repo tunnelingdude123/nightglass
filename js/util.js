@@ -162,7 +162,8 @@ window.NG = window.NG || {};
   U.toast = function (msg, action) {
     const box = U.$('#toasts'), t = U.h('div', { class: 'toast', role: 'status' }, msg);
     if (action) t.append(U.h('button', { class: 'link', onclick: () => { action.run(); t.remove(); } }, action.label));
-    box.append(t); setTimeout(() => t.classList.add('out'), action ? 7000 : 3600); setTimeout(() => t.remove(), action ? 7400 : 4000);
+    box.append(t); if (box.showPopover) { if (!box.hasAttribute('popover')) box.setAttribute('popover', 'manual'); if (box.matches(':popover-open')) box.hidePopover(); box.showPopover(); } // the top layer, so messages are not lost behind an open dialog
+    setTimeout(() => t.classList.add('out'), action ? 7000 : 3600); setTimeout(() => { t.remove(); if (!box.children.length && box.hidePopover && box.matches(':popover-open')) box.hidePopover(); }, action ? 7400 : 4000);
   };
   U.copy = async function (text, what) {
     try { await navigator.clipboard.writeText(text); }

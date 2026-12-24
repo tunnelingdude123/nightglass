@@ -12,7 +12,7 @@
     ['Northern Taurids', 230, 58, 22, 29, 2.3, 5, 'Oct 20', 'Dec 10'], ['Leonids', 235.27, 152, 22, 71, 2.5, 15, 'Nov 6', 'Nov 30'], ['Puppid-Velids', 255, 123, -45, 44, 2.9, 10, 'Dec 1', 'Dec 15'],
     ['Sigma Hydrids', 257, 125, 2, 58, 3.0, 7, 'Dec 3', 'Dec 20'], ['Geminids', 262.2, 112, 33, 35, 2.6, 150, 'Dec 4', 'Dec 20'], ['Ursids', 270.7, 217, 76, 33, 2.8, 10, 'Dec 17', 'Dec 26']
   ];
-  V.KINDS = { moon: 'Moon phases', meteor: 'Meteor showers', eclipse: 'Eclipses', planet: 'Planets', close: 'Close pairings', season: 'Seasons', comet: 'Comets', mine: 'My events' };
+  V.KINDS = { moon: 'Moon phases', dark: 'Dark weekends', meteor: 'Meteor showers', eclipse: 'Eclipses', planet: 'Planets', close: 'Close pairings', season: 'Seasons', comet: 'Comets', mine: 'My events' };
   const ms = t => t.date.getTime(), up = (name, site, key, floor) => { // best altitude of a body on a given night while the sky is at least in deep twilight
     const n = A.night(site, key), s = n.naut || n.civilDusk && n.civilDawn && [n.civilDusk, n.civilDawn] || n.down; if (!s) return null; let b = null;
     const q = A.body(name, (s[0] + s[1]) / 2, site), l0 = A.lst(s[0], site.lon);
@@ -38,6 +38,8 @@
     // Moon phases, with perigee for the big and small full Moons
     let q = E.SearchMoonQuarter(new Date(t0 - 2 * DAY)); const names = ['New Moon', 'First quarter', 'Full Moon', 'Last quarter'];
     while (ms(q.time) < t1) { const t = ms(q.time); let d = 'At ' + T(t) + '.', ti = names[q.quarter]; if (q.quarter === 2 || q.quarter === 0) { const km = E.GeoMoon(q.time).Length() * 149597870.7; if (q.quarter === 2) { d += ' ' + Math.round(km / 1000) + ',000 km away.'; if (km < 360000) d += ' One of the closest full Moons of the year.'; } } add('moon', t, ti, d, { q: q.quarter }); q = E.NextMoonQuarter(q); }
+    // the weekend nearest each new Moon, for planning trips
+    for (const e of out.filter(e => e.q === 0)) { const k = U.nightKey(e.t, tz), d = U.mod(5 - new Date(k).getUTCDay() + 3, 7) - 3, f = A.night(site, U.keyAdd(k, d)), s = A.night(site, U.keyAdd(k, d + 1)); if (f.moonless + s.moonless > 2) add('dark', (s.dark || [s.mid])[0], 'Dark weekend', 'Dark with no Moon for ' + U.dur(f.moonless) + ' on Friday and ' + U.dur(s.moonless) + ' on Saturday.'); await pause(); }
     await pause();
     const se = E.Seasons(year); add('season', ms(se.mar_equinox), 'March equinox', 'At ' + T(ms(se.mar_equinox)) + '.'); add('season', ms(se.jun_solstice), 'June solstice', site.lat >= 0 ? 'Shortest night of the year.' : 'Longest night of the year.'); add('season', ms(se.sep_equinox), 'September equinox', 'At ' + T(ms(se.sep_equinox)) + '.'); add('season', ms(se.dec_solstice), 'December solstice', site.lat >= 0 ? 'Longest night of the year.' : 'Shortest night of the year.');
     // eclipses

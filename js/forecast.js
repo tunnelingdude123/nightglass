@@ -25,6 +25,13 @@
   }
   F.average = average; F.onGrid = onGrid;
 
+  // Sun and Moon for each hour. The forecast is rebuilt as every source arrives, but the sky does not change in between.
+  const skies = new Map();
+  function skyHours(site, t) {
+    const k = [site.lat, site.lon, site.elev, t[0], t.length].join('|'); if (skies.has(k)) return skies.get(k); const s = { sun: [], moon: [], phase: [] };
+    for (const h of t) { const m = h + H / 2; s.sun.push(A.body('Sun', m, site).alt); s.moon.push(A.body('Moon', m, site).alt); s.phase.push(A.moonPhase(m)); }
+    if (skies.size > 12) skies.clear(); skies.set(k, s); return s;
+  }
   // raw: {om, extra, upper, air, metno, nws, kp}; any of them may be missing
   F.build = function (site, raw) {
     const now = Date.now(), tonight = A.tonight(site), first = Math.floor(Math.min(U.keyNoon(tonight, site.tz), now) / H) * H, t = [], om = raw.om;
@@ -55,9 +62,9 @@
     // Kp is given in three-hour blocks
     f.kp = new Array(n).fill(null); if (raw.kp) for (let i = 0; i < n; i++) { const b = raw.kp.find(k => t[i] >= k.t && t[i] < k.t + 3 * H); if (b) f.kp[i] = b.kp; }
     // sky: transparency and darkness
-    f.sunAlt = []; f.moonAlt = []; f.phase = []; f.ext = []; f.extEst = []; f.sqm = []; f.nelm = [];
+    const sk = skyHours(site, t); f.sunAlt = sk.sun; f.moonAlt = sk.moon; f.phase = sk.phase; f.ext = []; f.extEst = []; f.sqm = []; f.nelm = [];
     for (let i = 0; i < n; i++) {
-      const m = t[i] + H / 2, sun = A.body('Sun', m, site).alt, mo = A.body('Moon', m, site).alt, ph = A.moonPhase(m); f.sunAlt.push(sun); f.moonAlt.push(mo); f.phase.push(ph);
+      const sun = sk.sun[i], mo = sk.moon[i], ph = sk.phase[i];
       const est = f.aod[i] == null, aod = est ? f.pwv[i] == null ? null : 0.03 + 0.006 * f.pwv[i] : f.aod[i]; // past the aerosol forecast, fall back on water vapour
       f.extEst.push(est); f.ext.push(aod == null ? null : NG.glow.extinction(aod, f.elev));
       const k = f.ext[i] == null ? 0.25 : f.ext[i], b = NG.glow.zenith({ sqm: site.sqm || 21, sunAlt: sun, moonAlt: mo, moonPhase: ph, k }); f.sqm.push(b); f.nelm.push(NG.glow.nelm(b) - (k - 0.2));

@@ -28,23 +28,23 @@
   };
   // ---------- rows ----------
   P.rows = function () {
-    const f = this.f, st = NG.settings, W = n => U.windUnits[st.wind][1] * n, open = st.open || {}, small = window.innerWidth < 760, R = [], row = o => R.push(Object.assign({ h: 22 }, o)), pct = v => Math.round(v) + '%';
+    const f = this.f, st = NG.settings, W = n => U.windUnits[st.wind][1] * n, open = st.open || {}, small = window.innerWidth < 760, full = !st.simple, R = [], row = o => R.push(Object.assign({ h: 22 }, o)), pct = v => Math.round(v) + '%';
     const grp = (id, label) => row({ grp: id, label, h: 27, open: !!open[id] });
     row({ id: 'cloud', label: small ? 'Cloud' : 'Cloud, average', a: f.cloud, q: D.q.cloud, t: v => Math.round(v), show: pct, h: 40, lead: true });
-    row({ id: 'spread', label: small ? 'Spread' : 'Models disagree by', a: f.spread, bar: v => U.clamp(v / 45, 0, 1), show: v => '±' + Math.round(v) + '%', h: 24 });
+    if (full) { row({ id: 'spread', label: small ? 'Spread' : 'Models disagree by', a: f.spread, bar: v => U.clamp(v / 45, 0, 1), show: v => '±' + Math.round(v) + '%', h: 24 });
     grp('src', f.used + (small ? ' sources' : ' cloud sources')); if (open.src) for (const m of S.MODELS) if (f.src[m.id] && (S.weight(m.id) || open.off)) row({ id: m.id, label: m.name, title: m.about, a: f.src[m.id], q: D.q.cloud, show: pct, src: true, h: 19 });
-    grp('lay', small ? 'By height' : 'High, middle and low cloud'); if (open.lay) { row({ label: 'High', a: f.high, q: D.q.cloud, show: pct, src: true }); row({ label: 'Middle', a: f.mid, q: D.q.cloud, show: pct, src: true }); row({ label: 'Low', a: f.low, q: D.q.cloud, show: pct, src: true }); }
+    grp('lay', small ? 'By height' : 'High, middle and low cloud'); if (open.lay) { row({ tid: 'lay', label: 'High', a: f.high, q: D.q.cloud, show: pct, src: true }); row({ tid: 'lay', label: 'Middle', a: f.mid, q: D.q.cloud, show: pct, src: true }); row({ tid: 'lay', label: 'Low', a: f.low, q: D.q.cloud, show: pct, src: true }); } }
     row({ id: 'trans', label: 'Transparency', a: f.ext, q: D.q.trans, show: NG.forecast.transWord, title: 'Light lost overhead to haze, smoke and air, in magnitudes', gap: 6 });
-    row({ id: 'aod', label: small ? 'Smoke' : 'Smoke and haze', a: f.aod, q: D.q.aod, show: v => v.toFixed(2), title: 'Aerosol optical depth at 550 nm from CAMS. 0.05 is pristine, above 0.4 is thick.' });
+    if (full) row({ id: 'aod', label: small ? 'Smoke' : 'Smoke and haze', a: f.aod, q: D.q.aod, show: v => v.toFixed(2), title: 'Aerosol optical depth at 550 nm from CAMS. 0.05 is pristine, above 0.4 is thick.' });
     row({ id: 'seeing', label: 'Seeing', a: f.seeing, q: D.q.seeing, t: v => v.toFixed(1), show: v => v.toFixed(1) + '″' + (small ? '' : ' ' + NG.seeing.word(v).toLowerCase()), h: 26, title: 'Estimated star size at the zenith, averaged over four models' });
-    row({ id: 'jet', label: 'Jet stream', a: f.jet, q: D.q.jet, show: v => U.wind(v), title: 'Strongest wind between 300 and 200 hPa' });
+    if (full) row({ id: 'jet', label: 'Jet stream', a: f.jet, q: D.q.jet, show: v => U.wind(v), title: 'Strongest wind between 300 and 200 hPa' });
     row({ id: 'sky', label: 'Sky darkness', a: f.sqm, q: D.q.sky, show: v => v < 10 ? 'daylight' : v.toFixed(1), title: 'Zenith sky brightness in magnitudes per square arcsecond, from site light pollution, Moon and twilight' });
     row({ id: 'temp', label: 'Temperature', a: f.temp, plain: true, t: v => U.temp(v, false), show: v => U.temp(v), h: 26, gap: 6 });
     row({ id: 'gap', label: 'Dew margin', a: f.temp.map((t, i) => U.ok(t) && U.ok(f.dew[i]) ? Math.max(0, t - f.dew[i]) : null), q: D.q.gap, show: v => U.dTemp(v), title: 'Air temperature minus dew point. Under 2 °C (4 °F), expect dew.' });
-    row({ id: 'wind', label: 'Wind', a: f.wind, q: D.q.wind, t: v => Math.round(W(v)), show: v => U.wind(v), h: 26 });
+    if (full) row({ id: 'wind', label: 'Wind', a: f.wind, q: D.q.wind, t: v => Math.round(W(v)), show: v => U.wind(v), h: 26 });
     row({ id: 'gust', label: 'Gusts', a: f.gust, q: D.q.wind, t: v => Math.round(W(v)), show: v => U.wind(v), h: 26 });
     row({ id: 'pop', label: 'Rain or snow', a: f.pop, q: D.q.pop, skip: v => v < 5, show: pct });
-    grp('more', 'More'); if (open.more) { row({ label: 'Humidity', a: f.rh, q: D.q.rh, show: pct, src: true }); row({ label: 'Water vapour', a: f.pwv, q: v => U.clamp((v - 3) / 35, 0, 1), show: v => v.toFixed(0) + ' mm', src: true, title: 'Water in the whole column of air. Matters for infrared work.' }); row({ label: 'Dust', a: f.dust, q: v => U.clamp(v / 150, 0, 1), show: v => Math.round(v) + ' µg/m³', src: true }); row({ label: 'Visibility', a: f.vis, q: v => 1 - U.clamp(v / 30000, 0, 1), show: v => U.dist(v / 1000), src: true }); row({ label: 'Kp index', a: f.kp, plain: true, t: v => Math.round(v), show: v => v.toFixed(1) + (v >= 5 ? ' storm' : ''), src: true }); }
+    if (full) grp('more', 'More'); if (full && open.more) { row({ tid: 'rh', label: 'Humidity', a: f.rh, q: D.q.rh, show: pct, src: true }); row({ tid: 'pwv', label: 'Water vapour', a: f.pwv, q: v => U.clamp((v - 3) / 35, 0, 1), show: v => v.toFixed(0) + ' mm', src: true, title: 'Water in the whole column of air. Matters for infrared work.' }); row({ tid: 'dust', label: 'Dust', a: f.dust, q: v => U.clamp(v / 150, 0, 1), show: v => Math.round(v) + ' µg/m³', src: true }); row({ tid: 'vis', label: 'Visibility', a: f.vis, q: v => 1 - U.clamp(v / 30000, 0, 1), show: v => U.dist(v / 1000), src: true }); row({ tid: 'kp', label: 'Kp index', a: f.kp, plain: true, t: v => Math.round(v), show: v => v.toFixed(1) + (v >= 5 ? ' storm' : ''), src: true }); }
     let y = SKY + AXIS; for (const r of R) { y += r.gap || 0; r.y = y; y += r.h; } this.total = y + 6; return R;
   };
   P.set = function (f, keep) {
@@ -64,7 +64,7 @@
     const L = []; this.head = U.h('div', { class: 'fl head' }); this.head.style.height = SKY + AXIS + 'px'; L.push(this.head); this.outs = []; let y = SKY + AXIS;
     for (const r of this.R) {
       let e; if (r.grp) { e = U.h('div', { class: 'fl grp' }, U.h('button', { 'aria-expanded': String(r.open), onclick: () => { NG.settings.open = Object.assign({}, NG.settings.open, { [r.grp]: !r.open }); NG.saveSettings(true); this.set(this.f, true); } }, U.h('i'), r.label)); }
-      else { const o = U.h('output'); e = U.h('div', { class: 'fl' + (r.src ? ' src' : '') + (r.lead ? ' lead' : ''), title: r.title }, U.h('span', null, r.label), o); this.outs.push([r, o]); }
+      else { const o = U.h('output'), id = NG.terms[r.tid] ? r.tid : NG.terms[r.id] ? r.id : null; e = U.h('div', { class: 'fl' + (r.src ? ' src' : '') + (r.lead ? ' lead' : ''), title: id ? null : r.title }, id ? NG.term(id, r.label, () => { const v = r.a[this.cursor]; return U.ok(v) ? U.day(this.f.t[this.cursor], this.f.site.tz, { weekday: 'short' }) + ' ' + U.time(this.f.t[this.cursor], this.f.site.tz, 'short') + ': ' + r.show(v) : ''; }) : U.h('span', null, r.label), o); this.outs.push([r, o]); }
       e.style.height = r.h + 'px'; if (r.gap) e.style.marginTop = r.gap + 'px'; L.push(e);
     }
     this.labels.replaceChildren(...L);

@@ -4,10 +4,11 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Nightglass</title>
-<meta name="description" content="Astronomy forecast and session planner. Cloud from up to thirteen sources, averaged, with seeing, transparency, targets and an observing calendar.">
+<meta name="description" content="Astronomy forecast and session planner. Which nights are good, what for, and what to point at, from up to thirteen cloud forecasts for your exact spot.">
 <meta name="theme-color" content="#17212C">
 <meta name="referrer" content="strict-origin-when-cross-origin">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icon-192.png">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="stylesheet" href="lib/leaflet.css">
 <link rel="stylesheet" href="css/fonts.css">
@@ -23,6 +24,7 @@ try { var s = JSON.parse(localStorage.getItem('ng:settings') || '{}'); document.
   <button class="site" id="siteBtn" aria-haspopup="dialog"><span id="siteName">Choose a site</span><small id="siteSky"></small><i class="caret"></i></button>
   <nav id="nav" aria-label="Sections"></nav>
   <div class="topbtns">
+    <button id="findBtn" class="tbtn" title="Search everything (Ctrl K)">Search</button>
     <button id="redBtn" class="tbtn" aria-pressed="false" title="Red light mode (R)">Red light</button>
     <button id="setBtn" class="tbtn" title="Settings (,)">Settings</button>
   </div>
@@ -40,6 +42,7 @@ try { var s = JSON.parse(localStorage.getItem('ng:settings') || '{}'); document.
   <section id="v-tools" class="view" hidden></section>
   <section id="v-log" class="view" hidden></section>
   <section id="v-sites" class="view" hidden></section>
+  <section id="v-field" class="view" hidden></section>
 </main>
 <footer class="foot"><span id="updated"></span><button class="link" id="aboutBtn">Where the numbers come from</button></footer>
 <dialog id="dlg"></dialog>
@@ -53,12 +56,18 @@ try { var s = JSON.parse(localStorage.getItem('ng:settings') || '{}'); document.
 <script src="js/util.js"></script>
 <script src="data/dso.js"></script>
 <script src="data/stars.js"></script>
+<script src="data/doubles.js"></script>
 <script src="js/astro.js"></script>
 <script src="js/skyglow.js"></script>
 <script src="js/seeing.js"></script>
 <script src="js/sources.js"></script>
 <script src="js/forecast.js"></script>
 <script src="js/targets.js"></script>
+<script src="js/score.js"></script>
+<script src="js/progress.js"></script>
+<script src="js/solar.js"></script>
+<script src="js/explain.js"></script>
+<script src="js/search.js"></script>
 <script src="js/sats.js"></script>
 <script src="js/events.js"></script>
 <script src="js/draw.js"></script>
@@ -72,6 +81,7 @@ try { var s = JSON.parse(localStorage.getItem('ng:settings') || '{}'); document.
 <script src="js/view-tools.js"></script>
 <script src="js/view-log.js"></script>
 <script src="js/view-sites.js"></script>
+<script src="js/view-field.js"></script>
 <script src="js/settings.js"></script>
 <script src="js/main.js"></script>
 </body>

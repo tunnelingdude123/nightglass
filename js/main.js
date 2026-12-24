@@ -3,7 +3,7 @@
   'use strict';
   const U = NG.util, S = NG.sources, A = NG.astro, h = U.h, $ = U.$, V = NG.views;
   const us = /-(US|LR|MM)$/i.test(navigator.language || ''), uk = /-GB$/i.test(navigator.language || '');
-  const DEF = { theme: 'dusk', red: false, temp: us ? 'F' : 'C', wind: us || uk ? 'mph' : 'kmh', dist: us || uk ? 'mi' : 'km', clock: us || /-(AU|CA|IN|NZ|PH)$/i.test(navigator.language || '') ? '12' : '24', darkAt: -18, maxCloud: 25, maxGust: 9, minHours: 2, minAlt: 25, skipMoon: false, nightsOnly: true, open: { src: true }, weights: {}, notify: false };
+  const DEF = { theme: 'dusk', red: false, temp: us ? 'F' : 'C', wind: us || uk ? 'mph' : 'kmh', dist: us || uk ? 'mi' : 'km', clock: us || /-(AU|CA|IN|NZ|PH)$/i.test(navigator.language || '') ? '12' : '24', darkAt: -18, maxCloud: 25, maxGust: 9, minHours: 2, minAlt: 25, skipMoon: false, nightsOnly: true, simple: false, interest: 'deep', autoRed: false, open: { src: true }, weights: {}, notify: false };
   NG.settings = Object.assign({}, DEF, U.store.get('settings', {})); NG.DEFAULTS = DEF;
   NG.saveSettings = quiet => { U.store.set('settings', NG.settings); if (!quiet) NG.emit('settings'); };
   NG.sites = U.store.get('sites', []); NG.site = NG.sites.find(s => s.id === U.store.get('siteId')) || NG.sites[0] || null; NG.night = null; NG.fc = null;
@@ -12,15 +12,17 @@
 
   // ---------- navigation ----------
   const NAV = [['forecast', 'Forecast'], ['targets', 'Targets'], ['sky', 'Sky'], ['map', 'Map'], ['calendar', 'Calendar'], ['passes', 'Passes'], ['tools', 'Tools'], ['log', 'Log']];
-  NAV.forEach(([id, l]) => $('#nav').append(h('a', { href: '#' + id, 'data-v': id }, l)));
+  NAV.forEach(([id, l], i) => $('#nav').append(h('a', { href: '#' + id, 'data-v': id, class: i > 3 ? 'extra' : null }, l)));
+  const MORE = { calendar: 'Moon phases, meteor showers, eclipses', passes: 'Space stations and northern lights', tools: 'Equipment, exposure, polar alignment', log: 'Your nights, what you have seen, hours captured' }; // on phones, four pages and a menu
+  const more = h('button', { class: 'more4', 'aria-haspopup': 'dialog', onclick: () => { const row = (t, d, run) => h('button', { onclick: () => { $('#dlg').close(); run(); } }, h('b', null, t), h('span', null, d)); NG.dialog('More', h('div', { class: 'ways' }, NAV.slice(4).map(([id, l]) => row(l, MORE[id], () => NG.go(id))), row('At the telescope', 'Big text for use in the dark', () => NG.go('field')), row('Settings', 'Units, limits, sources, backup', () => NG.openSettings()), row('Words explained', 'What the terms mean', () => NG.openTerms()))); } }, 'More'); $('#nav').append(more);
   NG.go = (v, arg) => { const t = '#' + v + (arg ? '/' + encodeURIComponent(arg) : ''); if (location.hash === t) route(); else location.hash = t; };
   let current = null; const ready = {};
   function route() {
-    let [v, arg] = location.hash.slice(1).split('/'); arg = arg && decodeURIComponent(arg); const m = location.hash.match(/^#at=(-?[\d.]+),(-?[\d.]+)(?:,(.*))?$/);
-    if (m) { history.replaceState(null, '', '#forecast'); NG.useSite({ lat: +m[1], lon: +m[2], name: m[3] ? decodeURIComponent(m[3]) : 'Shared site' }, true); return; }
+    let [v, arg] = location.hash.slice(1).split('/'); try { arg = arg && decodeURIComponent(arg); } catch (e) { arg = null; } const m = location.hash.match(/^#at=(-?[\d.]+),(-?[\d.]+)(?:,(.*))?$/);
+    if (m && Math.abs(m[1]) <= 90 && Math.abs(m[2]) <= 180) { let nm = ''; try { nm = decodeURIComponent(m[3] || ''); } catch (e) { /* mangled link: the place still works */ } history.replaceState(null, '', '#forecast'); NG.useSite({ lat: +m[1], lon: +m[2], name: nm.slice(0, 60) || 'Shared site' }, true); return; }
     if (!V[v]) v = 'forecast'; if (!NG.site) v = 'start';
     U.$$('.view').forEach(e => { e.hidden = e.id !== 'v-' + v; }); U.$$('#nav a').forEach(a => a.dataset.v === v ? a.setAttribute('aria-current', 'page') : a.removeAttribute('aria-current')); const na = $('#nav [aria-current]'), nb = $('#nav'); if (na && nb.scrollWidth > nb.clientWidth) nb.scrollTo({ left: na.offsetLeft - nb.clientWidth / 2 + na.offsetWidth / 2 });
-    const el = $('#v-' + v), changed = current !== v; if (changed && current && V[current].leave) V[current].leave(); current = v; $('#nights').hidden = v === 'start' || v === 'sites'; $('#nav').hidden = v === 'start'; $('.foot').hidden = v === 'start';
+    const el = $('#v-' + v), changed = current !== v; if (changed && current && V[current].leave) V[current].leave(); current = v; document.body.dataset.view = v; more.classList.toggle('on', NAV.slice(4).some(n => n[0] === v)); $('#nights').hidden = v === 'start' || v === 'sites' || v === 'field'; $('#nav').hidden = v === 'start'; $('.foot').hidden = v === 'start';
     if (!ready[v]) { ready[v] = true; if (V[v].init) V[v].init(el); } document.title = (V[v].title || 'Nightglass') + (NG.site && v !== 'start' ? ', ' + NG.site.name : '') + ' | Nightglass'; V[v].update(changed ? 'show' : 'arg', arg); if (changed) window.scrollTo(0, 0);
   }
   const tell = (why, arg) => { if (current && V[current]) V[current].update(why, arg); };
@@ -45,14 +47,14 @@
     const s = NG.site, k = ++token; if (!s) return; $('#updated').textContent = 'Updating'; fillSite(s); NG.loadErr = null;
     S.nowObs(s).then(o => { if (k === token) V.forecast.obs(o); }).catch(() => {});
     const raw = await NG.forecast.load(s, force, (r) => { if (k === token) { NG.raw = r; rebuild(); } }); if (k !== token) return;
-    if (!raw.om) { NG.loadErr = navigator.onLine === false ? 'You are offline and there is no saved forecast for this site. Targets, the sky chart, the calendar and the tools still work.' : 'The weather service did not answer (' + raw.omErr + '). Targets, the sky chart and the calendar still work.'; tell('forecast'); foot(); } NG.lastLoad = Date.now(); alerts();
+    if (!raw.om) { NG.loadErr = navigator.onLine === false ? 'You are offline and there is no saved forecast for this site. Targets, the sky chart, the calendar and the tools still work.' : 'The weather service did not answer (' + raw.omErr + '). Targets, the sky chart and the calendar still work.'; tell('forecast'); foot(); } NG.lastLoad = Date.now(); setTimeout(() => { if (k === token && NG.fc) { NG.score.remember(NG.fc); alerts(); } }, 400); // after the last piece has been worked in
   }
   NG.refresh = () => load(true);
   function foot() {
     const st = S.status.om || {}, e = $('#updated'), used = NG.fc ? NG.fc.used : 0; e.replaceChildren(NG.fc ? used + ' cloud sources, updated ' + U.ago(st.at || Date.now()) + (st.stale ? ' (saved copy, could not refresh)' : '') + '. ' : 'No forecast loaded. ', h('button', { class: 'link', onclick: () => load(true) }, 'Refresh'));
     const n = $('#notice'); n.hidden = !st.stale; if (st.stale) n.replaceChildren('Showing the forecast saved ' + U.ago(st.at) + '. The weather service is not answering.', h('button', { class: 'btn', onclick: () => load(true) }, 'Try again'));
   }
-  setInterval(() => { if (document.hidden || !NG.site) return; foot(); if (V.forecast.chart && NG.fc && current === 'forecast') V.forecast.chart.placeNow(); if (Date.now() - (NG.lastLoad || 0) > 45 * 60e3) load(); }, 60e3);
+  setInterval(() => { if (!NG.site) return; autoRed(); if (document.hidden) return; foot(); if (V.forecast.chart && NG.fc && current === 'forecast') V.forecast.chart.placeNow(); if (Date.now() - (NG.lastLoad || 0) > 45 * 60e3) load(); }, 60e3);
   document.addEventListener('visibilitychange', () => { if (!document.hidden && NG.site && Date.now() - (NG.lastLoad || 0) > 45 * 60e3) load(); });
   window.addEventListener('online', () => load());
 
@@ -64,10 +66,10 @@
     const box = $('#nights'), s = NG.site; if (!s) return; const first = A.tonight(s), f = NG.fc, idx = Math.round((Date.parse(NG.night) - Date.parse(first)) / 86400e3);
     if (idx < 0 || idx > 9) { box.className = 'nights far'; box.replaceChildren(h('b', null, 'Planning for ' + U.keyLabel(NG.night, { weekday: 'long', month: 'long', day: 'numeric', year: 'numeric' })), h('span', { class: 'dim' }, 'Too far off for weather. Sun, Moon and targets are exact.'), h('button', { class: 'btn', onclick: () => NG.setNight(first) }, 'Back to tonight')); return; }
     if (light && box.className === 'nights' && box.children.length === 10) { [...box.children].forEach((b, i) => { b.setAttribute('aria-selected', String(i === idx)); b.tabIndex = i === idx ? 0 : -1; }); keepInView(box.children[idx]); return; }
-    box.className = 'nights'; const out = [];
+    box.className = 'nights'; const out = [], best = f && NG.score.best(f);
     for (let i = 0; i < 10; i++) {
       const key = U.keyAdd(first, i), x = f && f.nights.find(n => n.key === key), n = A.night(s, key), cv = h('canvas'), go = x && x.level, w = x && x.best;
-      const b = h('button', { class: 'night', role: 'tab', 'aria-selected': String(key === NG.night), tabindex: key === NG.night ? 0 : -1, title: x ? NG.forecast.verdict(f, x).head : '', onclick: () => NG.setNight(key) }, h('b', null, i === 0 ? 'Tonight' : U.keyLabel(key, { weekday: 'short' }) + ' ' + +key.slice(8)), NG.draw.moonEl(n.phase, 14, s.lat < 0), cv, h('span', { class: 'lv ' + (go || '') }, !x ? '–' : go === 'light' ? 'No darkness' : x.over ? 'Over' : go === 'no' && !w ? { wind: 'Windy', rain: 'Rain', moon: 'Moonlit' }[x.why] || 'Cloudy' : w ? (x.total < 0.75 ? 'Brief gap' : Math.round(x.total * 2) / 2 + ' h clear') : 'Patchy')); out.push(b); b._p = [cv, x];
+      const b = h('button', { class: 'night', role: 'tab', 'aria-selected': String(key === NG.night), tabindex: key === NG.night ? 0 : -1, title: x ? NG.forecast.verdict(f, x).head : '', onclick: () => NG.setNight(key) }, h('b', null, i === 0 ? 'Tonight' : U.keyLabel(key, { weekday: 'short' }) + ' ' + +key.slice(8)), NG.draw.moonEl(n.phase, 14, s.lat < 0), cv, h('span', { class: 'lv ' + (go || '') }, !x ? '–' : go === 'light' ? 'No darkness' : x.over ? 'Over' : go === 'no' && !w ? { wind: 'Windy', rain: 'Rain', moon: 'Moonlit' }[x.why] || 'Cloudy' : w ? (x.total < 0.75 ? 'Brief gap' : Math.round(x.total * 2) / 2 + ' h clear') : 'Patchy'), best && best.x.key === key ? h('span', { class: 'tag', title: 'Best of the ten for ' + NG.score.FOR[NG.settings.interest] }, 'Best') : null); out.push(b); b._p = [cv, x];
     }
     box.replaceChildren(...out); requestAnimationFrame(() => out.forEach(b => { const w = Math.max(60, b.clientWidth - 20); NG.draw.nightStrip(b._p[0], f, b._p[1], w, 9); b._p[0].style.width = '100%'; })); keepInView(out[idx]);
   }
@@ -79,11 +81,13 @@
   // ---------- look ----------
   NG.applyLook = function () { const r = document.documentElement; r.dataset.theme = NG.settings.theme; if (NG.settings.red) r.dataset.red = '1'; else delete r.dataset.red; $('#redBtn').setAttribute('aria-pressed', String(!!NG.settings.red)); $('#redlight').style.background = 'rgb(' + Math.round(255 * (NG.settings.redLevel || 1)) + ',0,0)'; $('meta[name=theme-color]').content = NG.settings.red ? '#000000' : NG.settings.theme === 'day' ? '#F2F5F7' : '#17212C'; NG.draw.flush(); };
   NG.toggleRed = () => { NG.settings.red = !NG.settings.red; if (NG.settings.red) { NG.settings.dayTheme = NG.settings.theme; NG.settings.theme = 'dusk'; } else if (NG.settings.dayTheme) { NG.settings.theme = NG.settings.dayTheme; delete NG.settings.dayTheme; } NG.saveSettings(true); NG.applyLook(); strip(); if (current && V[current].repaint) V[current].repaint(); else tell('settings'); };
-  $('#redBtn').onclick = NG.toggleRed; $('#setBtn').onclick = () => NG.openSettings(); $('#siteBtn').onclick = () => NG.openSites(); $('#aboutBtn').onclick = () => NG.openAbout();
-  NG.on('settings', () => { NG.applyLook(); if (NG.raw && NG.raw.om) NG.fc = NG.forecast.build(NG.site, NG.raw); strip(); foot(); if (current && V[current].repaint) V[current].repaint(); else tell('settings'); });
+  // follow the Sun if asked to, once each way, so a hand on the switch always wins
+  let redDark = null; function autoRed() { if (!NG.settings.autoRed) { redDark = null; return; } const dark = A.body('Sun', Date.now(), NG.site).alt < -12; if (dark === redDark) return; const first = redDark === null; redDark = dark; if (dark !== !!NG.settings.red && (dark || !first)) NG.toggleRed(); }
+  $('#redBtn').onclick = () => NG.toggleRed(); $('#findBtn').onclick = () => NG.openSearch(); $('#setBtn').onclick = () => NG.openSettings(); $('#siteBtn').onclick = () => NG.openSites(); $('#aboutBtn').onclick = () => NG.openAbout();
+  NG.on('settings', () => { NG.applyLook(); if (NG.site) autoRed(); if (NG.raw && NG.raw.om) NG.fc = NG.forecast.build(NG.site, NG.raw); strip(); foot(); if (current && V[current].repaint) V[current].repaint(); else tell('settings'); });
 
   // ---------- dialogs ----------
-  NG.dialog = function (title, body, onclose) { const d = $('#dlg'); d.replaceChildren(h('div', { class: 'dlg-h' }, h('h2', null, title), h('button', { class: 'btn', onclick: () => d.close() }, 'Close')), h('div', { class: 'dlg-b' }, body), h('div', { class: 'redin' })); d.onclose = () => { if (onclose) onclose(); }; d.onclick = e => { if (e.target === d) d.close(); }; if (!d.open) d.showModal(); return d; };
+  NG.dialog = function (title, body, onclose) { const d = $('#dlg'); d.replaceChildren(h('div', { class: 'dlg-h' }, h('h2', null, title), h('button', { class: 'btn', onclick: () => d.close() }, 'Close')), h('div', { class: 'dlg-b' }, body), h('div', { class: 'redin' })); d.onclose = () => { if (onclose) onclose(); }; let own = false; d.onpointerdown = e => { own = e.target === d; }; d.onclick = e => { if (own && e.target === d) d.close(); }; NG.explain.close(); if (!d.open) d.showModal(); return d; };
 
   NG.ask = function (title, value, fn) { const i = h('input', { type: 'text', value: value || '' }), ok = () => { const v = i.value.trim(); if (!v) return; $('#dlg').close(); fn(v); }; i.onkeydown = e => { if (e.key === 'Enter') ok(); }; NG.dialog(title, h('div', { class: 'row', style: { flexWrap: 'nowrap' } }, i, h('button', { class: 'btn main', onclick: ok }, 'Save'))); setTimeout(() => i.select(), 30); };
 
@@ -95,10 +99,11 @@
 
   // ---------- keyboard ----------
   document.addEventListener('keydown', e => {
-    if (e.ctrlKey || e.metaKey || e.altKey || !NG.site || $('#dlg').open || /INPUT|SELECT|TEXTAREA/.test(document.activeElement.tagName)) return; const n = +e.key;
-    if (n >= 1 && n <= NAV.length) NG.go(NAV[n - 1][0]); else if (e.key === 'r') NG.toggleRed(); else if (e.key === 'ArrowRight') shift(1); else if (e.key === 'ArrowLeft') shift(-1); else if (e.key === 't') NG.setNight(A.tonight(NG.site)); else if (e.key === 's') NG.openSites(); else if (e.key === ',') NG.openSettings(); else if (e.key === '?') NG.openAbout('keys'); else if (e.key === '/') { NG.go('targets'); setTimeout(() => { const q = $('#tq'); if (q) q.focus(); }, 60); } else return; e.preventDefault();
+    if ((e.ctrlKey || e.metaKey) && !e.altKey && e.key.toLowerCase() === 'k' && NG.site) { e.preventDefault(); if (!$('#dlg').open) NG.openSearch(); return; }
+    if (e.ctrlKey || e.metaKey || e.altKey || !NG.site || $('#dlg').open || /INPUT|SELECT|TEXTAREA/.test(document.activeElement.tagName)) return; const n = +e.key, k = e.key.toLowerCase();
+    if (n >= 1 && n <= NAV.length) NG.go(NAV[n - 1][0]); else if (k === 'r') NG.toggleRed(); else if (k === 'f') NG.go('field'); else if (e.key === 'ArrowRight') shift(1); else if (e.key === 'ArrowLeft') shift(-1); else if (k === 't') NG.setNight(A.tonight(NG.site)); else if (k === 's') NG.openSites(); else if (e.key === ',') NG.openSettings(); else if (e.key === '?') NG.openAbout('keys'); else if (e.key === '/') NG.openSearch(); else return; e.preventDefault();
   });
 
-  NG.applyLook(); header(); if (NG.site) { NG.night = A.tonight(NG.site); strip(); } window.addEventListener('hashchange', route); route(); if (NG.site) load(); U.cache.prune(9 * 86400e3 * 24);
+  NG.applyLook(); header(); if (NG.site) { NG.night = A.tonight(NG.site); strip(); } window.addEventListener('hashchange', route); route(); if (NG.site) { load(); autoRed(); } U.cache.prune(9 * 86400e3 * 24);
   if ('serviceWorker' in navigator && /^https?:/.test(location.protocol)) navigator.serviceWorker.register('sw.js').catch(() => {});
 })(window.NG);

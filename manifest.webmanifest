@@ -1,1 +1,21 @@
-{ "name": "Nightglass", "short_name": "Nightglass", "description": "Astronomy forecast and session planner", "start_url": "index.html", "display": "standalone", "background_color": "#17212C", "theme_color": "#17212C", "icons": [{ "src": "icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" }] }
+{
+  "name": "Nightglass",
+  "short_name": "Nightglass",
+  "description": "Astronomy forecast and session planner",
+  "id": "nightglass",
+  "start_url": "index.html",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#17212C",
+  "theme_color": "#17212C",
+  "icons": [
+    { "src": "icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" },
+    { "src": "icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" }
+  ],
+  "shortcuts": [
+    { "name": "Tonight's targets", "short_name": "Targets", "url": "index.html#targets" },
+    { "name": "At the telescope", "short_name": "Telescope", "url": "index.html#field" },
+    { "name": "Sky chart", "short_name": "Sky", "url": "index.html#sky" }
+  ]
+}

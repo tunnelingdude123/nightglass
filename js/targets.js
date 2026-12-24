@@ -3,9 +3,9 @@
 (function (NG) {
   'use strict';
   const U = NG.util, A = NG.astro, T = NG.targets = {}, r = U.D2R;
-  T.TYPES = { gx: 'Galaxy', nb: 'Emission nebula', rn: 'Reflection nebula', dn: 'Dark nebula', pn: 'Planetary nebula', sn: 'Supernova remnant', oc: 'Open cluster', gc: 'Globular cluster', st: 'Asterism or double', cu: 'Custom' };
+  T.TYPES = { gx: 'Galaxy', nb: 'Emission nebula', rn: 'Reflection nebula', dn: 'Dark nebula', pn: 'Planetary nebula', sn: 'Supernova remnant', oc: 'Open cluster', gc: 'Globular cluster', st: 'Asterism or double', ds: 'Double star', cu: 'Custom' };
   const obj = a => ({ id: a[0], name: a[1] || '', type: a[2], ra: a[3], dec: a[4], mag: a[5], maj: a[6], min: a[7], pa: a[8], con: a[9], m: a[10], c: a[11], alt: a[12] || [] });
-  T.all = NG.data.dso.map(obj);
+  T.all = NG.data.dso.map(obj).concat((NG.data.doubles || []).map(d => ({ id: d[0], name: d[1], type: 'ds', ra: (d[2] + d[3] / 60) * 15, dec: (d[4] < 0 || Object.is(d[4], -0) ? -1 : 1) * (Math.abs(d[4]) + d[5] / 60), mag: d[7], maj: null, min: null, pa: null, con: d[6], alt: [], ds: { a: d[7], b: d[8], sep: d[9], note: d[10] } })));
   T.custom = () => U.store.get('custom', []);
   T.addCustom = o => { const l = T.custom().filter(x => x.id !== o.id); l.push(o); U.store.set('custom', l); };
   T.dropCustom = id => U.store.set('custom', T.custom().filter(x => x.id !== id));
@@ -15,6 +15,8 @@
   T.full = o => T.label(o) + (o.name ? ', ' + o.name : '');
   const norm = s => s.toLowerCase().replace(/[^a-z0-9+]/g, '').replace(/^messier/, 'm').replace(/^sharpless2?/, 'sh2').replace(/^caldwell/, 'c').replace(/^barnard(?=\d)/, 'b').replace(/^collinder/, 'cr').replace(/^melotte/, 'mel');
   const keys = o => o._k || (o._k = [o.id, o.name, o.m ? 'm' + o.m : '', o.c ? 'c' + o.c : ''].concat(o.alt).filter(Boolean).map(norm));
+  T.starts = (q, o) => { const n = norm(String(q)); return !!n && keys(o).some(k => k.startsWith(n)); };
+  T.exact = q => { const n = norm(String(q)); return n ? T.list().find(o => keys(o).includes(n)) || null : null; };
   T.find = function (q, max) { // exact designation first, then starts-with, then contains
     const n = norm(q); if (!n) return []; const hit = [];
     for (const o of T.list()) { let s = 0; for (const k of keys(o)) s = Math.max(s, k === n ? 3 : k.startsWith(n) && !/^\d/.test(k.slice(n.length)) ? 2 : k.startsWith(n) ? 1.5 : n.length > 2 && k.includes(n) ? 1 : 0); if (s) hit.push([s + (o.m ? 0.2 : 0) + (o.name ? 0.1 : 0), o]); }
@@ -33,7 +35,7 @@
 
   const NARROW = { nb: 1, sn: 1, pn: 1 };
   T.moonHit = function (type, sep, moonAlt, illum) { // 1 = no harm, 0 = hopeless; emission targets shrug off moonlight behind a narrowband filter
-    if (moonAlt <= 0 || illum < 0.03) return 1; const near = 1 / (1 + Math.pow(sep / 45, 2)), glow = illum * Math.sin(Math.min(90, moonAlt + 12) * r) * (0.45 + 0.9 * near), soft = NARROW[type] ? 0.45 : type === 'gc' || type === 'oc' ? 0.6 : 1;
+    if (moonAlt <= 0 || illum < 0.03 || type === 'ds') return 1; const near = 1 / (1 + Math.pow(sep / 45, 2)), glow = illum * Math.sin(Math.min(90, moonAlt + 12) * r) * (0.45 + 0.9 * near), soft = NARROW[type] ? 0.45 : type === 'gc' || type === 'oc' ? 0.6 : 1;
     return U.clamp(1 - glow * soft, 0.08, 1);
   };
 
@@ -49,6 +51,7 @@
     return { n, dark, steps, site, step: step / 3600e3, prec: A.precessor(n.mid), illum: n.illum };
   };
   T.score = function (o, c, fov) {
+    if (!c.dark) return null; // midnight sun: nothing to score
     const [ra, dec] = c.prec(o.ra, o.dec), min = NG.settings.minAlt, site = c.site, s = { o, ra, dec, hours: 0, clear: 0, eff: 0, best: null, bestAlt: -90, from: null, to: null, sep: 180 };
     if (90 - Math.abs(site.lat - dec) < Math.min(min, 10)) return null;
     let known = false, moonAcc = 0, k = 0;
@@ -63,16 +66,17 @@
     if (!s.hours) return null;
     s.known = known; s.moon = k ? moonAcc / k : 1; s.fill = null; let fit = 1;
     if (fov && o.maj) { s.fill = o.maj / Math.min(fov.w, fov.h); fit = s.fill < 0.05 ? 0.35 : s.fill < 0.15 ? 0.7 : s.fill <= 0.9 ? 1 : s.fill < 1.6 ? 0.75 : 0.45; }
-    const fame = o.type === 'cu' ? 1.3 : o.m ? 1.25 : o.c ? 1.1 : o.name ? 1 : 0.62, bright = o.mag == null ? 0.9 : U.clamp(1.25 - o.mag * 0.045, 0.5, 1.15), size = !o.maj ? 0.75 : o.maj < 2 ? 0.8 : 1;
+    const fame = o.type === 'cu' ? 1.3 : o.m ? 1.25 : o.c ? 1.1 : o.type === 'ds' ? (o.name ? 0.62 : 0.5) * (NG.settings.interest === 'planets' ? 1.5 : 1) : o.name ? 1 : 0.62, bright = o.mag == null ? 0.9 : U.clamp(1.25 - o.mag * 0.045, 0.5, 1.15), size = !o.maj ? 0.75 : o.maj < 2 ? 0.8 : 1;
     s.score = Math.pow(s.eff, 0.8) * fit * fame * bright * size * (s.bestAlt > 80 ? 0.97 : 1); return s;
   };
-  T.CLEAN = f => Object.assign({ types: [], q: '', cat: 'all', dir: 'any', minMag: null, minSize: null, sort: 'score', upNow: false }, f || {});
+  T.CLEAN = f => Object.assign({ types: [], q: '', cat: 'all', dir: 'any', minMag: null, minSize: null, sort: 'score', show: 'all' }, f || {});
   T.rank = function (c, flt, fov) {
-    if (!c.dark) return []; const f = T.CLEAN(flt), out = [], pool = f.q ? T.find(f.q, 60) : T.list();
+    if (!c.dark) return []; const f = T.CLEAN(flt), seen = f.show === 'new' || f.show === 'seen' ? U.store.get('seen', {}) : null, shot = f.show === 'shot' ? U.store.get('shots', {}) : null, out = [], pool = f.q ? T.find(f.q, 60) : T.list();
     for (const o of pool) {
       if (!f.q) {
         if (f.types.length && !f.types.includes(o.type)) continue;
         if (f.cat === 'm' && !o.m || f.cat === 'c' && !o.c || f.cat === 'sh2' && !/^Sh2/.test(o.id) && !o.alt.some(a => /^Sh2/.test(a)) || f.cat === 'cu' && o.type !== 'cu') continue;
+        if (seen && !!seen[o.id] !== (f.show === 'seen') || shot && !shot[o.id]) continue;
         if (f.minMag != null && (o.mag == null ? !['dn', 'nb', 'sn', 'rn', 'cu'].includes(o.type) : o.mag > f.minMag)) continue;
         if (f.minSize != null && !(o.maj >= f.minSize)) continue;
       }

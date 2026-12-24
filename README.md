@@ -2,25 +2,29 @@
 
 An astronomy forecast and session planner. Open `index.html` in Chrome, Edge, Firefox or Safari. There is nothing to install and no account.
 
-The first time, type a town or coordinates. After that it opens on your site.
+The first time, type a town or coordinates and say what you like to look at. After that it opens on your site. Any word with a dotted line under it explains itself when you tap it, and `Ctrl K` finds anything.
 
 ## What it does
 
-**Forecast.** Ten nights, hour by hour. Cloud comes from up to thirteen sources, shown one by one and as an average, with a measure of how much they disagree. Below that: transparency with smoke, seeing, jet stream, sky darkness, dew, wind and rain. Bluer is better on every row.
+**Forecast.** Ten nights, hour by hour, with the best one marked. Each night is rated for four things: galaxies and nebulae, planets, the Moon, and stargazing by eye. You also see whether its forecast is improving or falling apart, and the night laid out in order from sunset to sunrise. Cloud comes from up to thirteen sources, shown one by one and as an average, with a measure of how much they disagree. Below that: transparency with smoke, seeing, jet stream, sky darkness, dew, wind and rain. Bluer is better on every row. Simple hides the technical rows, Detailed shows them all.
 
-**Targets.** 2,155 deep-sky objects ranked for the night you pick, allowing for clear hours, altitude, the Moon, your horizon and your field of view. Planets, Jupiter's moons and current comets too. Frame a target over a sky photo, then build a timed plan you can print, copy, or save as CSV or a calendar file.
+**Targets.** 2,155 deep-sky objects and 54 double stars ranked for the night you pick, allowing for clear hours, altitude, the Moon, your horizon and your field of view. Tick off what you have seen, and add up your exposures by filter toward a goal. Frame a target over a sky photo, as a mosaic if it is too big, then build a timed plan you can print, copy, or save as CSV or a calendar file.
 
-**Sky.** The whole sky at any time of night, cut off by your own trees and rooftops if you draw them.
+**Planets, Moon and comets.** A map of the Moon as it will look that night, with the craters the low Sun is picking out. Jupiter's moons, their shadows and the Great Red Spot, with times. Current comets.
+
+**At the telescope.** Big text for use in the dark: what you are on, how long is left, when to flip the mount, what is next, and how much dark sky remains. The screen stays awake. Press `F`.
+
+**Sky.** The whole sky at any time of night, cut off by your own trees and rooftops if you draw them. Type a name and it points to it.
 
 **Map.** Live satellite and radar, light pollution, and forecast cloud, seeing, jet stream, smoke, dew and wind. "Find clear dark sky" looks for somewhere better within driving distance.
 
-**Calendar.** Moon phases, meteor showers, eclipses, planets and close pairings for any year, worked out for your site, plus a chart of every night of the year.
+**Calendar.** Moon phases, meteor showers, eclipses, planets, close pairings and the darkest weekends for any year, worked out for your site, plus a chart of every night of the year.
 
 **Passes.** ISS, Tiangong and Hubble, and whether aurora might reach you.
 
 **Tools.** Equipment, sub-exposure length, eyepieces, polar alignment, mount setup, untracked exposures, sky brightness, packing list.
 
-**Log.** Notes on each night, saved next to what the forecast had said.
+**Log.** Notes on each night, saved next to what the forecast had said. Your Messier, Caldwell and double star lists. After a few nights it shows which cloud source has been right at your site.
 
 Press `?` in the app for keyboard shortcuts. `R` turns everything on screen pure red.
 
@@ -29,6 +33,9 @@ Press `?` in the app for keyboard shortcuts. `R` turns everything on screen pure
 - Your sites, plans and log live in the browser you use, not in this folder. Settings has a backup button.
 - It needs a connection for new forecasts. Without one it shows the last forecast it saved. Targets, the sky chart, the calendar and most tools work offline.
 - Seeing is an estimate. It is better at telling good nights from bad ones than at predicting arcseconds. If you log your star sizes, it will offer a correction for your site.
+- Ratings and "Best" are judgements built from the forecast. Settings has the limits they use.
+- The forecast history behind "improving" and "getting worse" builds up as you use the app, so it is empty at first.
+- The Great Red Spot drifts. Its times can be off by 10 to 20 minutes, and you can enter a newer longitude under the list.
 - Alerts only fire while the page is open.
 - The weather feeds are free for personal, non-commercial use. If you want to sell this or run it for a lot of people, you need a paid Open-Meteo plan and should check the terms of the others.
 
@@ -43,11 +50,17 @@ Plain HTML, CSS and JavaScript with no build step. Edit a file, reload the page.
     js/sources.js      every outside feed, and the list of cloud models
     js/forecast.js     averaging, scoring, the sentence at the top
     js/seeing.js       the seeing calculation and its calibration
+    js/score.js        what a night is good for, the best night, forecast history
     js/targets.js      how targets are ranked
+    js/solar.js        the Moon map, Jupiter's moons and the Red Spot
+    js/progress.js     what you have seen and captured
+    js/explain.js      the explanations
+    js/search.js       search everything
     js/chart.js        the forecast chart
     js/view-*.js       one file per page
     css/app.css        colours are at the top
     data/              catalogues
+    tests/run.js       checks the sums against published values: node tests/run.js
 
 ## Credits
 
