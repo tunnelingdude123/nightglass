@@ -26,7 +26,7 @@
     const need = Math.max(1, Math.min(s.minHours, x.len)), out = {}, val = q => Object.values(q).reduce((a, b) => a * b, 1);
     for (const k of C.ORDER) { // best unbroken stretch of the length the user calls a session; a shorter night counts for less
       let best = null; for (let a = 0; a < rows.length; a++) { let w = 0, v = 0, b = a; while (b < rows.length && w < need - 0.01) { w += rows[b].h.len; v += rows[b].h.len * val(rows[b][k]); b++; } const m = v / Math.max(w, need); if (!best || m > best.v + 1e-6) best = { v: m, a, b }; }
-      const pick = rows.slice(best.a, best.b), avg = {}; for (const n of Object.keys(pick[0][k])) avg[n] = pick.reduce((q, z) => q + z[k][n], 0) / pick.length; const weak = Object.entries(avg).sort((p, q) => p[1] - q[1])[0];
+      const pick = rows.slice(best.a, best.b), avg = {}; for (const n of Object.keys(pick[0][k])) if (n !== 'air' || pick.some(z => U.ok(f.seeing[z.h.i]))) avg[n] = pick.reduce((q, z) => q + z[k][n], 0) / pick.length; /* steadiness is a guess when there is no seeing forecast, so never blame it */ const weak = Object.entries(avg).sort((p, q) => p[1] - q[1])[0];
       out[k] = { v: best.v, word: C.word(best.v), from: pick[0].h.from, to: pick[pick.length - 1].h.to, why: say(k, weak, pick, f, x, T, best.v) };
     }
     return x.marks = out;
@@ -47,6 +47,18 @@
   C.best = function (f) { // {x, v}; long clear nights beat short gaps, and earlier nights win near-ties because their forecasts are firmer
     let b = null; (f ? f.nights : []).forEach((x, d) => { if (x.over) return; const long = x.total / Math.max(1, NG.settings.minHours * 2), v = C.mine(f, x) * (1 - d * 0.012) * (0.75 + 0.25 * Math.min(1, long)); if (!b || v > b.v + 0.02) b = { x, v }; }); return b && b.v >= 0.3 ? b : null;
   };
+
+  // What the forecast says about one night, in the form the log keeps
+  C.snapshot = function (f, key) {
+    const x = f && f.nights.find(n => n.key === key), src = {}; if (!x || !x.hours.length || x.cloud == null) return null; for (const id in f.src) { const v = x.hours.map(o => f.src[id][o.i]).filter(U.ok); if (v.length > x.hours.length / 2) src[id] = Math.round(v.reduce((a, b) => a + b, 0) / v.length); }
+    return { cloud: Math.round(x.cloud), seeing: U.ok(x.seeing) ? U.round(x.seeing, 1) : null, trans: U.ok(x.ext) ? NG.forecast.transWord(x.ext) : null, temp: U.ok(x.temp) ? Math.round(x.temp) : null, moon: Math.round(x.sky.illum * 100), src };
+  };
+  // The last forecast before dark is kept for three weeks, so a night logged the morning after can still be compared with it
+  C.keep = function (f) {
+    const key = A.tonight(f.site), x = f.nights.find(n => n.key === key), a = C.snapshot(f, key); if (!a || x.over) return; const all = U.store.get('snaps', {}), mine = all[f.site.id] = all[f.site.id] || {}, old = U.keyAdd(key, -21);
+    if (!mine[key] || f.at < x.dark[0]) mine[key] = { a, adj: f.site.seeAdj || 1 }; for (const k in mine) if (k < old) delete mine[k]; for (const k in all) if (!NG.sites.some(s => s.id === k)) delete all[k]; U.store.set('snaps', all);
+  };
+  C.kept = (site, key) => (U.store.get('snaps', {})[site.id] || {})[key] || null;
 
   // ---------- how the forecast for a night has moved ----------
   const KEY = 'trend';

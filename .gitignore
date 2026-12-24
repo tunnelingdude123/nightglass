@@ -3,3 +3,4 @@ nightglass-backup-*.json
 nightglass-original.zip
 .DS_Store
 Thumbs.db
+node_modules/
