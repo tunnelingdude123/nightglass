@@ -14,7 +14,7 @@ The first time, type a town or coordinates and say what you like to look at. Aft
 
 **At the telescope.** Big text for use in the dark: what you are on, how long is left, when to flip the mount, what is next, and how much dark sky remains. The screen stays awake. Press `F`.
 
-**Sky.** The sky at any time of night, filling the screen and cut off by your own trees and rooftops if you draw them. Drag to look around, and zoom in to bring out fainter stars, about 118,000 in all. Zoom right out for the whole sky at once. Type a name and it points to it.
+**Sky.** The sky at any time of night, handled like a planetarium. Drag to look around and zoom from the whole sky down to Jupiter's belts, with fainter stars appearing as you go, about 118,000 in all. Tap anything to learn what it is and when it is up, and it stays in the middle as the sky turns. Twilight, moonlight and your site's light pollution are drawn in, and so are your own trees and rooftops if you have entered them. Constellation drawings, boundaries and grids are under Layers. On a phone it can show whatever you point it at.
 
 **Map.** Live satellite and radar, light pollution, and forecast cloud, seeing, jet stream, smoke, dew and wind. The cloud map is drawn straight from NOAA's model files: HRRR at 3 km for the next two days in the US, the National Blend after that, and GFS elsewhere. Play it to watch cloud move through the night. "Find clear dark sky" looks for somewhere better within driving distance.
 
@@ -65,6 +65,7 @@ Plain HTML, CSS and JavaScript with no build step. Edit a file, reload the page.
     js/explain.js      the explanations
     js/search.js       search everything
     js/chart.js        the forecast chart
+    js/sky-gl.js       paints the stars, air and ground of the sky chart on the graphics card
     js/view-*.js       one file per page
     css/app.css        colours are at the top
     data/              catalogues
@@ -77,4 +78,4 @@ Both sets of checks run on GitHub after every push. When you change a file, rais
 
 Weather: Open-Meteo (NOAA, ECMWF, DWD, Environment Canada, Met Office, Météo-France, JMA, CMA, CAMS), MET Norway, US National Weather Service. Forecast maps: NOAA HRRR, National Blend of Models and GFS, from the NOAA Open Data program. Space weather: NOAA SWPC. Satellite imagery: NASA GIBS, EUMETSAT. Radar: RainViewer. Light pollution: David Lorenz. Orbits: CelesTrak, Minor Planet Center. Meteor showers: International Meteor Organization. Sky photos: Digitized Sky Survey via CDS. Base maps: Esri, NASA, OpenStreetMap contributors.
 
-Code: Astronomy Engine (MIT), satellite.js (MIT), Leaflet (BSD-2). Typeface: Encode Sans (OFL). Stars: d3-celestial (BSD-3). Deep-sky data: OpenNGC (CC BY-SA 4.0) and Stellarium (GPL-2.0-or-later), so `data/dso.js` carries those licences if you share it.
+Code: Astronomy Engine (MIT), satellite.js (MIT), Leaflet (BSD-2). Typeface: Encode Sans (OFL). Stars and Milky Way outline: d3-celestial (BSD-3). Constellation lines and boundaries: Stellarium (CC BY-SA). Constellation drawings: Johan Meuris, from Stellarium (Free Art License). Deep-sky data: OpenNGC (CC BY-SA 4.0) and Stellarium (GPL-2.0-or-later), so `data/dso.js` carries those licences if you share it.

@@ -182,3 +182,9 @@ THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS "AS IS" AND 
     OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
     SOFTWARE.
 */
+
+==================== Stellarium, Western sky culture (data/figures.js)
+Constellation lines and boundaries: Stellarium's team, CC BY-SA, https://creativecommons.org/licenses/by-sa/4.0/
+Constellation drawings: Johan Meuris, Free Art License, https://artlibre.org/licence/lal/en/
+Taken from the npm package @found-in-space/stellarium-skycultures-western 0.3.0, which republishes them from https://github.com/Stellarium/stellarium-skycultures
+Changed here: repacked into one file, with the drawings made smaller and recompressed.
