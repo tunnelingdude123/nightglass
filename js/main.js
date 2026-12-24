@@ -29,15 +29,24 @@
 
   // ---------- site ----------
   NG.useSite = function (s, save) {
-    if (s.tz) s.tzOk = true; s = Object.assign({ id: 's' + Date.now().toString(36), tz: Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC' }, s); s.lat = U.round(U.clamp(s.lat, -90, 90), 5); s.lon = U.round(U.mod(s.lon + 180, 360) - 180, 5); if (!U.validTz(s.tz)) s.tz = 'UTC';
+    if (s.tz && !s.id) s.tzOk = s.tzSeen = true; /* only a place fresh from search brings a zone that can be trusted */ s = Object.assign({ id: 's' + Date.now().toString(36), tz: Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC' }, s); s.lat = U.round(U.clamp(s.lat, -90, 90), 5); s.lon = U.round(U.mod(s.lon + 180, 360) - 180, 5); if (!U.validTz(s.tz)) s.tz = 'UTC';
     const old = NG.sites.find(x => Math.abs(x.lat - s.lat) < 0.004 && Math.abs(x.lon - s.lon) < 0.004); if (old) s = old; else if (save) { NG.sites.push(s); NG.saveSites(); }
     NG.site = s; U.store.set('siteId', s.id); NG.fc = null; NG.raw = {}; NG.loadErr = null; passes = null; NG.night = A.tonight(s); if (V.forecast.chart) V.forecast.chart.placed = false; V.forecast.obs(null); header(); strip(); if (current) { if (current === 'start') { history.replaceState(null, '', '#forecast'); current = null; } route(); tell('site'); } load();
   };
   NG.editSite = s => { NG.saveSites(); if (s === NG.site) { header(); rebuild(); } };
   async function fillSite(s) { // time zone, elevation and light pollution are looked up once, then kept
-    let ch = false; if (!s.tzOk || !U.ok(s.elev)) try { const p = await S.place(s.lat, s.lon); if (!s.tzOk && U.validTz(p.tz)) { if (p.tz !== s.tz) { s.tz = p.tz; if (s === NG.site) NG.night = A.tonight(s); } s.tzOk = true; } if (!U.ok(s.elev)) s.elev = Math.round(p.elev); ch = true; } catch (e) { /* try again next time */ }
+    let ch = false; if (!s.tzOk || !U.ok(s.elev)) try { const p = await S.place(s.lat, s.lon); if (!s.tzOk && U.validTz(p.tz)) { if (p.tz !== s.tz) { s.tz = p.tz; if (s === NG.site) NG.night = A.tonight(s); } s.tzOk = s.tzSeen = true; } if (!U.ok(s.elev)) s.elev = Math.round(p.elev); ch = true; } catch (e) { /* try again next time */ }
     if (!s.sqm && !s.sqmNone) try { const v = await S.sqm(s.lat, s.lon); if (v) { s.sqm = v; s.sqmFrom = 'atlas'; } else s.sqmNone = true; ch = true; } catch (e) { /* try again next time */ }
     if (ch) { NG.saveSites(); if (s === NG.site) { header(); strip(); rebuild(); if (!NG.fc) tell('site'); } }
+  }
+  // Moving a site used to keep its old time zone. Check each saved zone once, and ask, because it may have been typed in on purpose
+  async function checkZones() {
+    const yr = new Date().getUTCFullYear(), same = (a, b) => Array.from({ length: 12 }, (_, m) => Date.UTC(yr, m, 15)).every(t => U.tzOffset(t, a) === U.tzOffset(t, b));
+    for (const { id } of NG.sites.filter(s => s.tzOk && !s.tzSeen)) {
+      const find = () => NG.sites.find(x => x.id === id), s = find(); if (!s) continue; let p; try { p = await S.place(s.lat, s.lon); } catch (e) { continue; /* try again next time */ }
+      const was = s.tz, done = tz => { const x = find(); if (!x || x.tz !== was) return; x.tz = tz; x.tzSeen = true; NG.saveSites(); if (tz !== was && x === NG.site) { NG.night = A.tonight(x); strip(); rebuild(); tell('site'); } }; if (!U.validTz(p.tz)) continue; if (same(p.tz, was)) { done(was); continue; }
+      const n = h('div', { class: 'notice zonenote' }, 'Times for ' + s.name + ' are shown in ' + was + ', but its coordinates are in ' + p.tz + '.', h('button', { class: 'btn', onclick: () => { n.remove(); done(p.tz); } }, 'Change to ' + p.tz), h('button', { class: 'btn', onclick: () => { n.remove(); done(was); } }, 'Keep ' + was)); $('#notice').after(n);
+    }
   }
   function header() { const s = NG.site; $('#siteName').textContent = s ? s.name : 'Choose a site'; $('#siteSky').textContent = s && s.sqm ? 'Bortle ' + NG.glow.bortle(s.sqm) : ''; }
 
@@ -115,6 +124,6 @@
     if (n >= 1 && n <= NAV.length) NG.go(NAV[n - 1][0]); else if (k === 'r') NG.toggleRed(); else if (k === 'f') NG.go('field'); else if (e.key === 'ArrowRight') shift(1); else if (e.key === 'ArrowLeft') shift(-1); else if (k === 't') NG.setNight(A.tonight(NG.site)); else if (k === 's') NG.openSites(); else if (e.key === ',') NG.openSettings(); else if (e.key === '?') NG.openAbout('keys'); else if (e.key === '/') NG.openSearch(); else return; e.preventDefault();
   });
 
-  NG.applyLook(); header(); if (NG.site) { NG.night = A.tonight(NG.site); strip(); } window.addEventListener('hashchange', route); route(); if (NG.site) { load(); autoRed(); } U.cache.prune(9 * 86400e3 * 24);
+  NG.applyLook(); header(); if (NG.site) { NG.night = A.tonight(NG.site); strip(); } window.addEventListener('hashchange', route); route(); if (NG.site) { load(); autoRed(); checkZones(); } U.cache.prune(9 * 86400e3 * 24);
   if ('serviceWorker' in navigator && /^https?:/.test(location.protocol)) navigator.serviceWorker.register('sw.js').catch(() => {});
 })(window.NG);
