@@ -19,7 +19,7 @@
   let current = null; const ready = {};
   function route() {
     let [v, arg] = location.hash.slice(1).split('/'); try { arg = arg && decodeURIComponent(arg); } catch (e) { arg = null; } const m = location.hash.match(/^#at=(-?[\d.]+),(-?[\d.]+)(?:,(.*))?$/);
-    if (m && Math.abs(m[1]) <= 90 && Math.abs(m[2]) <= 180) { let nm = ''; try { nm = decodeURIComponent(m[3] || ''); } catch (e) { /* mangled link: the place still works */ } history.replaceState(null, '', '#forecast'); NG.useSite({ lat: +m[1], lon: +m[2], name: nm.slice(0, 60) || 'Shared site' }, true); return; }
+    if (m && Math.abs(m[1]) <= 90 && Math.abs(m[2]) <= 180) { let nm = ''; try { nm = decodeURIComponent(m[3] || ''); } catch (e) { /* mangled link: the place still works */ } history.replaceState(null, '', '#forecast'); const p = { lat: +m[1], lon: +m[2], name: nm.slice(0, 60) || 'Shared site' }, was = NG.site; if (next(p)) NG.addSite(p); else { NG.useSite(p, true); undoLink(NG.site, was); } if (current) return; /* opened by the link: carry on and show the page */ }
     if (!V[v]) v = 'forecast'; if (!NG.site) v = 'start';
     U.$$('.view').forEach(e => { e.hidden = e.id !== 'v-' + v; }); U.$$('#nav a').forEach(a => a.dataset.v === v ? a.setAttribute('aria-current', 'page') : a.removeAttribute('aria-current')); const na = $('#nav [aria-current]'), nb = $('#nav'); if (na && nb.scrollWidth > nb.clientWidth) nb.scrollTo({ left: na.offsetLeft - nb.clientWidth / 2 + na.offsetWidth / 2 });
     const el = $('#v-' + v), changed = current !== v; if (changed && current && V[current].leave) V[current].leave(); current = v; document.body.dataset.view = v; more.classList.toggle('on', NAV.slice(4).some(n => n[0] === v)); $('#nights').hidden = v === 'start' || v === 'sites' || v === 'field'; $('#nav').hidden = v === 'start'; $('.foot').hidden = v === 'start';
@@ -36,6 +36,9 @@
     NG.site = s; U.store.set('siteId', s.id); NG.fc = null; NG.raw = {}; NG.loadErr = null; passes = null; NG.night = A.tonight(s); if (V.forecast.chart) V.forecast.chart.placed = false; V.forecast.obs(null); header(); strip(); if (current) { if (current === 'start') { history.replaceState(null, '', '#forecast'); current = null; } route(); tell('site'); } load();
   };
   NG.addSite = p => { const old = next(p), name = p.name; NG.useSite(p, true); if (old) U.toast(name + ' is right next to ' + old.name + ', so that one is open.', { label: 'Add it anyway', run: () => NG.useSite(p, 'anyway') }); else U.toast(name + ' saved'); };
+  function undoLink(s, was) { // a link adds its site to your list, so say so
+    U.toast(s.name + ' came with the link and is now one of your sites', { label: 'Undo', run: () => { NG.sites = NG.sites.filter(x => x.id !== s.id); NG.saveSites(); if (NG.site !== s) return; if (was) NG.useSite(NG.sites.find(x => x.id === was.id) || NG.sites[0]); else { U.store.del('siteId'); location.reload(); } } });
+  }
   NG.editSite = s => { NG.saveSites(); if (s === NG.site) { header(); rebuild(); } };
   async function fillSite(s) { // time zone, elevation and light pollution are looked up once, then kept
     let ch = false; if (!s.tzOk || !U.ok(s.elev)) try { const p = await S.place(s.lat, s.lon); if (!s.tzOk && U.validTz(p.tz)) { if (p.tz !== s.tz) { s.tz = p.tz; if (s === NG.site) NG.night = A.tonight(s); } s.tzOk = s.tzSeen = true; } if (!U.ok(s.elev)) s.elev = Math.round(p.elev); ch = true; } catch (e) { /* try again next time */ }
