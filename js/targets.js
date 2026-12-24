@@ -43,7 +43,8 @@
   T.context = function (site, key, forecast) {
     const n = A.night(site, key), dark = A.darkSpan(n) || n.naut || n.civilDusk && n.civilDawn && [n.civilDusk, n.civilDawn] || n.down, steps = []; if (!dark) return { n, dark: null, steps, site };
     const step = 600e3; let l0 = A.lst(dark[0], site.lon);
-    for (let t = dark[0]; t <= dark[1]; t += step) {
+    const now = Date.now(), gone = now > dark[0] && now < dark[1] - step ? Math.ceil((now - dark[0]) / step) : 0; // part-way through a night only what is left of it counts
+    for (let t = dark[0] + gone * step; t <= dark[1]; t += step) {
       const m = A.body('Moon', t, site); let clear = null;
       if (forecast) { const i = Math.floor((t - forecast.t[0]) / 3600e3), c = forecast.cloud[i]; if (i >= 0 && i < forecast.n && c != null) clear = c <= NG.settings.maxCloud && (forecast.pop[i] || 0) < 50 && (forecast.gust[i] || 0) <= NG.settings.maxGust; }
       steps.push({ t, lst: U.mod(l0 + (t - dark[0]) * 360.98564736629 / 86400e3, 360), moon: m, clear });
@@ -52,7 +53,7 @@
   };
   T.score = function (o, c, fov) {
     if (!c.dark) return null; // midnight sun: nothing to score
-    const [ra, dec] = c.prec(o.ra, o.dec), min = NG.settings.minAlt, site = c.site, s = { o, ra, dec, hours: 0, clear: 0, eff: 0, best: null, bestAlt: -90, from: null, to: null, sep: 180 };
+    const [ra, dec] = c.prec(o.ra, o.dec), min = NG.settings.minAlt, site = c.site, s = { o, ra, dec, hours: 0, clear: 0, good: 0, eff: 0, best: null, bestAlt: -90, from: null, to: null, sep: 180 };
     if (90 - Math.abs(site.lat - dec) < Math.min(min, 10)) return null;
     let known = false, moonAcc = 0, k = 0;
     for (const p of c.steps) {
@@ -61,6 +62,7 @@
       if (alt < min || alt < T.horizonAt(site, az)) continue;
       const sep = A.sep(ra, dec, p.moon.ra, p.moon.dec), mo = T.moonHit(o.type, sep, p.moon.alt, c.illum), q = Math.pow(10, -0.4 * 0.35 * (A.airmass(alt) - 1)) * mo;
       s.hours += c.step; if (s.from == null) s.from = p.t; s.to = p.t + c.step * 3600e3; if (p.moon.alt > 0) s.sep = Math.min(s.sep, sep); moonAcc += mo; k++;
+      if (p.clear) s.good += c.step * q;
       if (p.clear !== false) { s.clear += c.step; s.eff += c.step * q; } else s.eff += c.step * q * 0.15;
     }
     if (!s.hours) return null;
@@ -87,6 +89,11 @@
     }
     const by = { score: (a, b) => b.score - a.score, time: (a, b) => (a.best || 9e15) - (b.best || 9e15), alt: (a, b) => b.bestAlt - a.bestAlt, size: (a, b) => (b.o.maj || 0) - (a.o.maj || 0), mag: (a, b) => (a.o.mag == null ? 99 : a.o.mag) - (b.o.mag == null ? 99 : b.o.mag), hours: (a, b) => b.clear - a.clear || b.hours - a.hours };
     return f.q ? out : out.sort(by[f.sort] || by.score);
+  };
+  // The same object on each of the ten forecast nights: clear hours, marked down for low altitude and moonlight
+  const tens = new WeakMap(); T.nights = function (o, f) {
+    if (!f) return []; if (!tens.has(f)) tens.set(f, f.nights.filter(x => !x.over && x.hours.length && !x.partial).map(x => T.context(f.site, x.key, f)));
+    return tens.get(f).map(c => { const s = T.score(o, c, null); return { key: c.n.key, clear: s ? s.clear : 0, good: s ? s.good : 0, moon: s ? s.moon : 1, best: s ? s.best : null, up: !!s }; });
   };
   // hours above the minimum altitude in darkness for the middle of each month: the object's season
   T.season = function (o, site, year) {

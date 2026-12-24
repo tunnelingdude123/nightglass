@@ -8,7 +8,7 @@ The first time, type a town or coordinates and say what you like to look at. Aft
 
 **Forecast.** Ten nights, hour by hour, with the best one marked. Each night is rated for four things: galaxies and nebulae, planets, the Moon, and stargazing by eye. You also see whether its forecast is improving or falling apart, and the night laid out in order from sunset to sunrise. Cloud comes from up to thirteen sources, shown one by one and as an average, with a measure of how much they disagree. Below that: transparency with smoke, seeing, jet stream, sky darkness, dew, wind and rain. Bluer is better on every row. Simple hides the technical rows, Detailed shows them all.
 
-**Targets.** 2,155 deep-sky objects and 54 double stars ranked for the night you pick, allowing for clear hours, altitude, the Moon, your horizon and your field of view. Tick off what you have seen, and add up your exposures by filter toward a goal. Frame a target over a sky photo, as a mosaic if it is too big, then build a timed plan you can print, copy, or save as CSV or a calendar file.
+**Targets.** 2,155 deep-sky objects and 54 double stars ranked for the night you pick, allowing for clear hours, altitude, the Moon, your horizon and your field of view. Open one to see which of the next ten nights suits it best. Tick off what you have seen, and add up your exposures by filter toward a goal. Frame a target over a sky photo, as a mosaic if it is too big, then build a timed plan you can print, copy, or save as CSV or a calendar file.
 
 **Planets, Moon and comets.** A map of the Moon as it will look that night, with the craters the low Sun is picking out. Jupiter's moons, their shadows and the Great Red Spot, with times. Current comets.
 
@@ -24,24 +24,25 @@ The first time, type a town or coordinates and say what you like to look at. Aft
 
 **Tools.** Equipment, sub-exposure length, eyepieces, polar alignment, mount setup, untracked exposures, sky brightness, packing list.
 
-**Log.** Notes on each night, saved next to what the forecast had said. Your Messier, Caldwell and double star lists. After a few nights it shows which cloud source has been right at your site.
+**Log.** Notes on each night, saved next to what the forecast had said. The last forecast before dark is kept for three weeks, so you can write the night up the morning after. Your Messier, Caldwell and double star lists. After a few nights it shows which cloud source has been right at your site.
 
 Press `?` in the app for keyboard shortcuts. `R` turns everything on screen pure red.
 
 ## Good to know
 
-- Your sites, plans and log live in the browser you use, not in this folder. Settings has a backup button.
+- Your sites, plans and log live in the browser you use, not in this folder. Settings has a backup button, and the log reminds you to use it.
+- If the main weather service is down, cloud still comes from MET Norway and, in the US, the National Weather Service.
 - It needs a connection for new forecasts. Without one it shows the last forecast it saved. Targets, the sky chart, the calendar and most tools work offline.
 - Seeing is an estimate. It is better at telling good nights from bad ones than at predicting arcseconds. If you log your star sizes, it will offer a correction for your site.
 - Ratings and "Best" are judgements built from the forecast. Settings has the limits they use.
 - The forecast history behind "improving" and "getting worse" builds up as you use the app, so it is empty at first.
 - The Great Red Spot drifts. Its times can be off by 10 to 20 minutes, and you can enter a newer longitude under the list.
-- Alerts only fire while the page is open.
+- Alerts only fire while Nightglass is open in a tab, though it can be in the background.
 - The weather feeds are free for personal, non-commercial use. If you want to sell this or run it for a lot of people, you need a paid Open-Meteo plan and should check the terms of the others.
 
 ## Using it on a phone
 
-Open https://tunnelingdude123.github.io/nightglass/ on your phone and add it to the home screen. It also opens offline after the first visit. What you save stays on that device; use the backup in Settings to move it to another.
+Open https://tunnelingdude123.github.io/nightglass/ on your phone and add it to the home screen. It also opens offline, or on a very weak signal, after the first visit. What you save stays on that device; use the backup in Settings to move it to another.
 
 To host your own copy, put the whole folder on any static web host. GitHub Pages, Netlify and Cloudflare Pages all have free plans.
 
@@ -63,6 +64,9 @@ Plain HTML, CSS and JavaScript with no build step. Edit a file, reload the page.
     css/app.css        colours are at the top
     data/              catalogues
     tests/run.js       checks the sums against published values: node tests/run.js
+    tests/pages.js     opens every page in a browser with made-up weather (needs Playwright)
+
+Both sets of checks run on GitHub after every push. When you change a file, raise the number at the top of `sw.js`.
 
 ## Credits
 

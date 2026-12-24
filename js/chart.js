@@ -18,6 +18,7 @@
     this.labels = U.h('div', { class: 'fc-labels' }); this.track = U.h('div', { class: 'fc-track' }); this.scroll = U.h('div', { class: 'fc-scroll', tabindex: 0, role: 'group', 'aria-label': 'Hourly forecast. Left and right arrows move by an hour.' }, this.track);
     this.cur = U.h('div', { class: 'fc-cur' }); this.now = U.h('div', { class: 'fc-now', hidden: true }); this.root.replaceChildren(this.labels, this.scroll);
     const paint = U.raf(() => this.paintVisible()), sc = this.scroll; sc.addEventListener('scroll', () => { paint(); this.follow(); }, { passive: true });
+    for (const ev of ['pointerdown', 'wheel', 'touchstart']) sc.addEventListener(ev, () => { this.aim = null; }, { passive: true });
     let drag = null;
     sc.addEventListener('pointermove', e => { if (drag) { const dx = e.clientX - drag.x; if (Math.abs(dx) > 4) { drag.moved = true; sc.classList.add('drag'); } if (drag.moved) { sc.scrollLeft = drag.s - dx; return; } } if (e.pointerType === 'mouse') this.hover(e); });
     sc.addEventListener('pointerdown', e => { if (e.pointerType === 'mouse' && e.button === 0) { drag = { x: e.clientX, s: sc.scrollLeft }; sc.setPointerCapture(e.pointerId); } });
@@ -85,8 +86,8 @@
     this.head.replaceChildren(...lines); if (this.onCursor) this.onCursor(i);
   };
   // scroll so a night is in view; scrolling by hand selects the night under the middle
-  P.goto = function (key, smooth) { const b = this.blocks.find(k => k.key === key); if (!b) return; const vw = this.scroll.clientWidth, left = Math.max(0, b.w > vw ? b.x + (b.n.dark ? this.xAt(b, b.n.dark[0]) - b.x - 60 : 0) : b.x - Math.min(60, (vw - b.w) / 2)); this.auto = Date.now() + (smooth ? 900 : 120); this.scroll.scrollTo({ left, behavior: smooth && !matchMedia('(prefers-reduced-motion: reduce)').matches ? 'smooth' : 'auto' }); this.setCursor(this.home()); };
-  P.follow = function () { if (Date.now() < (this.auto || 0)) return; const m = this.scroll.scrollLeft + this.scroll.clientWidth * 0.4, b = this.blocks.find(k => m >= k.x && m < k.x + k.w + GAP); if (b && b.key !== NG.night) { NG.setNight(b.key, 'chart'); } };
+  P.goto = function (key, smooth) { const b = this.blocks.find(k => k.key === key); if (!b) return; const vw = this.scroll.clientWidth, left = Math.max(0, b.w > vw ? b.x + (b.n.dark ? this.xAt(b, b.n.dark[0]) - b.x - 60 : 0) : b.x - Math.min(60, (vw - b.w) / 2)); this.auto = Date.now() + (smooth ? 900 : 120); const aim = Math.min(left, this.scroll.scrollWidth - vw); this.aim = Math.abs(this.scroll.scrollLeft - aim) > 1 ? aim : null; this.aimBy = performance.now() + 3000; this.scroll.scrollTo({ left, behavior: smooth && !matchMedia('(prefers-reduced-motion: reduce)').matches ? 'smooth' : 'auto' }); this.setCursor(this.home()); };
+  P.follow = function () { if (this.aim != null && performance.now() < this.aimBy) { if (Math.abs(this.scroll.scrollLeft - this.aim) < 2) this.aim = null; return; } /* still gliding to a chosen night, so the ones it passes are not picks */ if (Date.now() < (this.auto || 0)) return; const m = this.scroll.scrollLeft + this.scroll.clientWidth * 0.4, b = this.blocks.find(k => m >= k.x && m < k.x + k.w + GAP); if (b && b.key !== NG.night) { NG.setNight(b.key, 'chart'); } };
   P.xAt = function (b, t) { const f = this.f, a = f.t[b.ids[0]]; return b.x + (t - a) / H * this.cell; };
   // ---------- painting ----------
   P.paintVisible = function () { if (!this.f) return; const s = this.scroll, a = s.scrollLeft - 500, z = s.scrollLeft + s.clientWidth + 500; for (const b of this.blocks) if (!b.done && b.x < z && b.x + b.w > a) { this.paint(b); b.done = true; } };

@@ -27,8 +27,10 @@
   const ang = (a, b, t) => E.AngleBetween(E.GeoVector(a, new Date(t), true), E.GeoVector(b, new Date(t), true));
 
   const memo = new Map();
+  // meteor rates depend on how dark the site is, and the text carries clock times
+  V.key = (site, year) => [site.lat.toFixed(2), site.lon.toFixed(2), site.tz, site.sqm || '', (NG.settings || {}).clock, year].join('|');
   V.year = async function (site, year) {
-    const k = [site.lat.toFixed(2), site.lon.toFixed(2), site.tz, year].join('|'); if (memo.has(k)) return memo.get(k);
+    const k = V.key(site, year); if (memo.has(k)) return memo.get(k);
     const p = build(site, year); memo.set(k, p); return p;
   };
   const pause = () => new Promise(r => setTimeout(r));
