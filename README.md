@@ -1,6 +1,6 @@
 # Nightglass
 
-An astronomy forecast and session planner. Open `index.html` in Chrome, Edge, Firefox or Safari. There is nothing to install and no account.
+An astronomy forecast and session planner. **Use it at https://tunnelingdude123.github.io/nightglass/**, or download this folder and open `index.html` in Chrome, Edge, Firefox or Safari. There is nothing to install and no account.
 
 The first time, type a town or coordinates and say what you like to look at. After that it opens on your site. Any word with a dotted line under it explains itself when you tap it, and `Ctrl K` finds anything.
 
@@ -41,7 +41,9 @@ Press `?` in the app for keyboard shortcuts. `R` turns everything on screen pure
 
 ## Using it on a phone
 
-Put the whole folder on any static web host (GitHub Pages, Netlify and Cloudflare Pages all have free plans), open the address on your phone and add it to the home screen. Hosted that way it also opens offline.
+Open https://tunnelingdude123.github.io/nightglass/ on your phone and add it to the home screen. It also opens offline after the first visit. What you save stays on that device; use the backup in Settings to move it to another.
+
+To host your own copy, put the whole folder on any static web host. GitHub Pages, Netlify and Cloudflare Pages all have free plans.
 
 ## Changing things
 
