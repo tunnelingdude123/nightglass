@@ -14,7 +14,7 @@ The first time, type a town or coordinates and say what you like to look at. Aft
 
 **At the telescope.** Big text for use in the dark: what you are on, how long is left, when to flip the mount, what is next, and how much dark sky remains. The screen stays awake. Press `F`.
 
-**Sky.** The whole sky at any time of night, cut off by your own trees and rooftops if you draw them. Type a name and it points to it.
+**Sky.** The sky at any time of night, filling the screen and cut off by your own trees and rooftops if you draw them. Drag to look around, and zoom in to bring out fainter stars, about 118,000 in all. Zoom right out for the whole sky at once. Type a name and it points to it.
 
 **Map.** Live satellite and radar, light pollution, and forecast cloud, seeing, jet stream, smoke, dew and wind. The cloud map is drawn straight from NOAA's model files: HRRR at 3 km for the next two days in the US, the National Blend after that, and GFS elsewhere. Play it to watch cloud move through the night. "Find clear dark sky" looks for somewhere better within driving distance.
 
