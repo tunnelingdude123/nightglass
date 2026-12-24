@@ -6,7 +6,9 @@ The first time, type a town or coordinates and say what you like to look at. Aft
 
 ## What it does
 
-**Forecast.** Ten nights, hour by hour, with the best one marked. Each night is rated for four things: galaxies and nebulae, planets, the Moon, and stargazing by eye. You also see whether its forecast is improving or falling apart, and the night laid out in order from sunset to sunrise. Cloud comes from up to thirteen sources, shown one by one and as an average, with a measure of how much they disagree. Below that: transparency with smoke, seeing, jet stream, sky darkness, dew, wind and rain. Bluer is better on every row. Simple hides the technical rows, Detailed shows them all.
+**Forecast.** Ten nights, hour by hour, with the best one marked. Each night is rated for four things: galaxies and nebulae, planets, the Moon, and stargazing by eye. You also see whether its forecast is improving or falling apart, and the night laid out in order from sunset to sunrise. Cloud comes from up to thirteen sources, shown one by one and as an average, with a measure of how much they disagree. Below that: transparency with smoke, seeing, jet stream, sky darkness, Kp, temperature and dew point, wind and rain. Bluer is better on every row. Simple hides the technical rows, Detailed shows them all.
+
+Keep scrolling and the rest of the night is on the same page: a cloud map that follows the hour you pick in the chart, how high the Moon, planets and best targets get, the night in order, the Moon and the next eclipse, a three-month timeline of events, passes, aurora, and what each cloud source says. Each part loads as you get near it. The other pages have the full versions.
 
 **Targets.** 2,155 deep-sky objects and 54 double stars ranked for the night you pick, allowing for clear hours, altitude, the Moon, your horizon and your field of view. Open one to see which of the next ten nights suits it best. Tick off what you have seen, and add up your exposures by filter toward a goal. Frame a target over a sky photo, as a mosaic if it is too big, then build a timed plan you can print, copy, or save as CSV or a calendar file.
 
@@ -65,6 +67,7 @@ Plain HTML, CSS and JavaScript with no build step. Edit a file, reload the page.
     js/explain.js      the explanations
     js/search.js       search everything
     js/chart.js        the forecast chart
+    js/sections.js     everything under the chart on the forecast page
     js/sky-gl.js       paints the stars, air and ground of the sky chart on the graphics card
     js/view-*.js       one file per page
     css/app.css        colours are at the top

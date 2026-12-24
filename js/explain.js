@@ -12,6 +12,7 @@
     jet: ['Jet stream', 'Wind about 10 km up. When a fast jet passes overhead it usually makes stars boil. Under 45 mph (20 m/s) is kind, over 110 mph (50 m/s) is rough.'],
     sky: ['Sky darkness', 'How dark the sky is straight overhead, in magnitudes per square arcsecond. Bigger is darker. 22 is as dark as Earth gets, 20 is a suburb, 18 is a city. Moonlight and twilight are included.'],
     temp: ['Temperature', 'Air temperature at your site. Standing still in the dark feels much colder than the number, so dress for a harder night than it says.'],
+    dew: ['Dew point', 'The temperature at which dew forms. Where this line comes close to the air temperature above it, optics fog up.'],
     gap: ['Dew margin', 'How far the air is above the temperature where dew forms. When it falls below about 4 °F (2 °C), lenses and mirrors fog. Use a dew heater or shield.'],
     wind: ['Wind', 'Average wind at ground level. Long telescopes shake in a breeze that you would hardly notice.'],
     gust: ['Gusts', 'The strongest bursts. One gust can ruin a long exposure. You set the limit in Settings.'],

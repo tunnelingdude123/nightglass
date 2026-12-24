@@ -15,16 +15,16 @@
   const Chart = NG.Chart = function (root) { this.root = root; this.cell = window.innerWidth < 760 ? 27 : 31; this.cursor = null; this.blocks = []; this.build(); };
   const P = Chart.prototype;
   P.build = function () {
-    this.labels = U.h('div', { class: 'fc-labels' }); this.track = U.h('div', { class: 'fc-track' }); this.scroll = U.h('div', { class: 'fc-scroll', tabindex: 0, role: 'group', 'aria-label': 'Hourly forecast. Left and right arrows move by an hour.' }, this.track);
+    this.labels = U.h('div', { class: 'fc-labels' }); this.track = U.h('div', { class: 'fc-track' }); this.scroll = U.h('div', { class: 'fc-scroll', tabindex: 0, role: 'group', 'aria-label': 'Hourly forecast. Left and right arrows move by an hour, Enter shows that hour on the map.' }, this.track);
     this.cur = U.h('div', { class: 'fc-cur' }); this.now = U.h('div', { class: 'fc-now', hidden: true }); this.root.replaceChildren(this.labels, this.scroll);
     const paint = U.raf(() => this.paintVisible()), sc = this.scroll; sc.addEventListener('scroll', () => { paint(); this.follow(); }, { passive: true });
     for (const ev of ['pointerdown', 'wheel', 'touchstart']) sc.addEventListener(ev, () => { this.aim = null; }, { passive: true });
     let drag = null;
     sc.addEventListener('pointermove', e => { if (drag) { const dx = e.clientX - drag.x; if (Math.abs(dx) > 4) { drag.moved = true; sc.classList.add('drag'); } if (drag.moved) { sc.scrollLeft = drag.s - dx; return; } } if (e.pointerType === 'mouse') this.hover(e); });
     sc.addEventListener('pointerdown', e => { if (e.pointerType === 'mouse' && e.button === 0) { drag = { x: e.clientX, s: sc.scrollLeft }; sc.setPointerCapture(e.pointerId); } });
-    const end = e => { const m = drag && drag.moved; drag = null; sc.classList.remove('drag'); if (!m && e.type === 'pointerup') this.hover(e); }; sc.addEventListener('pointerup', end); sc.addEventListener('pointercancel', end);
+    const end = e => { const m = drag && drag.moved; drag = null; sc.classList.remove('drag'); if (!m && e.type === 'pointerup') { this.hover(e); this.pick(); } }; sc.addEventListener('pointerup', end); sc.addEventListener('pointercancel', end);
     sc.addEventListener('pointerleave', e => { if (!drag && e.pointerType === 'mouse') this.setCursor(this.home()); });
-    sc.addEventListener('keydown', e => { const d = { ArrowRight: 1, ArrowLeft: -1, PageDown: 24, PageUp: -24 }[e.key]; if (d) { e.preventDefault(); e.stopPropagation(); this.step(d); } });
+    sc.addEventListener('keydown', e => { const d = { ArrowRight: 1, ArrowLeft: -1, PageDown: 24, PageUp: -24 }[e.key]; if (d) { e.preventDefault(); e.stopPropagation(); this.step(d); } else if (e.key === 'Enter') { e.preventDefault(); this.pick(); } });
     new ResizeObserver(U.debounce(() => { this.paintVisible(); }, 80)).observe(sc);
   };
   // ---------- rows ----------
@@ -40,12 +40,13 @@
     row({ id: 'seeing', label: 'Seeing', a: f.seeing, q: D.q.seeing, t: v => v.toFixed(1), show: v => v.toFixed(1) + '″' + (small ? '' : ' ' + NG.seeing.word(v).toLowerCase()), h: 26, title: 'Estimated star size at the zenith, averaged over four models' });
     if (full) row({ id: 'jet', label: 'Jet stream', a: f.jet, q: D.q.jet, show: v => U.wind(v), title: 'Strongest wind between 300 and 200 hPa' });
     row({ id: 'sky', label: 'Sky darkness', a: f.sqm, q: D.q.sky, show: v => v < 10 ? 'daylight' : v.toFixed(1), title: 'Zenith sky brightness in magnitudes per square arcsecond, from site light pollution, Moon and twilight' });
-    row({ id: 'temp', label: 'Temperature', a: f.temp, plain: true, t: v => U.temp(v, false), show: v => U.temp(v), h: 26, gap: 6 });
+    if (full) row({ id: 'kp', label: 'Kp index', a: f.kp, plain: true, sparse: i => f.t[i] % (3 * H) === H, t: v => v.toFixed(1), show: v => v.toFixed(1) + (v >= 5 ? ' storm' : '') });
+    row({ id: 'temp', label: 'Temperature', a: f.temp, lines: [[f.temp, '--ink', -1], [f.dew, '--blue', 1]], span: 68, show: v => U.temp(v), h: 34, gap: 6 }); row({ id: 'dew', label: 'Dew point', a: f.dew, under: true, show: v => U.temp(v), h: 34 });
     row({ id: 'gap', label: 'Dew margin', a: f.temp.map((t, i) => U.ok(t) && U.ok(f.dew[i]) ? Math.max(0, t - f.dew[i]) : null), q: D.q.gap, show: v => U.dTemp(v), title: 'Air temperature minus dew point. Under 2 °C (4 °F), expect dew.' });
-    if (full) row({ id: 'wind', label: 'Wind', a: f.wind, q: D.q.wind, t: v => Math.round(W(v)), show: v => U.wind(v), h: 26 });
+    if (full) row({ id: 'wind', label: 'Wind', a: f.wind, q: D.q.wind, t: v => Math.round(W(v)), show: (v, i) => U.wind(v) + (U.ok(f.wdir[i]) ? ' ' + U.compass(f.wdir[i]) : ''), from: f.wdir, h: 40, title: 'The arrow points the way the wind is blowing' });
     row({ id: 'gust', label: 'Gusts', a: f.gust, q: D.q.wind, t: v => Math.round(W(v)), show: v => U.wind(v), h: 26 });
     row({ id: 'pop', label: 'Rain or snow', a: f.pop, q: D.q.pop, skip: v => v < 5, show: pct });
-    if (full) grp('more', 'More'); if (full && open.more) { row({ tid: 'rh', label: 'Humidity', a: f.rh, q: D.q.rh, show: pct, src: true }); row({ tid: 'pwv', label: 'Water vapour', a: f.pwv, q: v => U.clamp((v - 3) / 35, 0, 1), show: v => v.toFixed(0) + ' mm', src: true, title: 'Water in the whole column of air. Matters for infrared work.' }); row({ tid: 'dust', label: 'Dust', a: f.dust, q: v => U.clamp(v / 150, 0, 1), show: v => Math.round(v) + ' µg/m³', src: true }); row({ tid: 'vis', label: 'Visibility', a: f.vis, q: v => 1 - U.clamp(v / 30000, 0, 1), show: v => U.dist(v / 1000), src: true }); row({ tid: 'kp', label: 'Kp index', a: f.kp, plain: true, t: v => Math.round(v), show: v => v.toFixed(1) + (v >= 5 ? ' storm' : ''), src: true }); }
+    if (full) grp('more', 'More'); if (full && open.more) { row({ tid: 'rh', label: 'Humidity', a: f.rh, q: D.q.rh, show: pct, src: true }); row({ tid: 'pwv', label: 'Water vapour', a: f.pwv, q: v => U.clamp((v - 3) / 35, 0, 1), show: v => v.toFixed(0) + ' mm', src: true, title: 'Water in the whole column of air. Matters for infrared work.' }); row({ tid: 'dust', label: 'Dust', a: f.dust, q: v => U.clamp(v / 150, 0, 1), show: v => Math.round(v) + ' µg/m³', src: true }); row({ tid: 'vis', label: 'Visibility', a: f.vis, q: v => 1 - U.clamp(v / 30000, 0, 1), show: v => U.dist(v / 1000), src: true }); }
     let y = SKY + AXIS; for (const r of R) { y += r.gap || 0; r.y = y; y += r.h; } this.total = y + 6; return R;
   };
   P.set = function (f, keep) {
@@ -65,22 +66,26 @@
     const L = []; this.head = U.h('div', { class: 'fl head' }); this.head.style.height = SKY + AXIS + 'px'; L.push(this.head); this.outs = []; let y = SKY + AXIS;
     for (const r of this.R) {
       let e; if (r.grp) { e = U.h('div', { class: 'fl grp' }, U.h('button', { 'aria-expanded': String(r.open), onclick: () => { NG.settings.open = Object.assign({}, NG.settings.open, { [r.grp]: !r.open }); NG.saveSettings(true); this.set(this.f, true); } }, U.h('i'), r.label)); }
-      else { const o = U.h('output'), id = NG.terms[r.tid] ? r.tid : NG.terms[r.id] ? r.id : null; e = U.h('div', { class: 'fl' + (r.src ? ' src' : '') + (r.lead ? ' lead' : ''), title: id ? null : r.title }, id ? NG.term(id, r.label, () => { const v = r.a[this.cursor]; return U.ok(v) ? U.day(this.f.t[this.cursor], this.f.site.tz, { weekday: 'short' }) + ' ' + U.time(this.f.t[this.cursor], this.f.site.tz, 'short') + ': ' + r.show(v) : ''; }) : U.h('span', null, r.label), o); this.outs.push([r, o]); }
+      else { const o = U.h('output'), id = NG.terms[r.tid] ? r.tid : NG.terms[r.id] ? r.id : null; e = U.h('div', { class: 'fl' + (r.src ? ' src' : '') + (r.lead ? ' lead' : ''), title: id ? null : r.title }, id ? NG.term(id, r.label, () => { const v = r.a[this.cursor]; return U.ok(v) ? U.day(this.f.t[this.cursor], this.f.site.tz, { weekday: 'short' }) + ' ' + U.time(this.f.t[this.cursor], this.f.site.tz, 'short') + ': ' + r.show(v, this.cursor) : ''; }) : U.h('span', null, r.label), o); this.outs.push([r, o]); }
       e.style.height = r.h + 'px'; if (r.gap) e.style.marginTop = r.gap + 'px'; L.push(e);
     }
     this.labels.replaceChildren(...L);
   };
   // ---------- cursor ----------
-  P.home = function () { // hour shown when nobody is pointing at anything: now, or the best moment of the chosen night
-    const b = this.blocks.find(k => k.key === NG.night), t = Date.now(); if (!b) return this.cols.length ? this.cols[0].i : null;
+  P.home = function () { // hour shown when nobody is pointing at anything: the one you clicked, now, or the best moment of the chosen night
+    const b = this.blocks.find(k => k.key === NG.night), t = Date.now(); if (!b) return this.cols.length ? this.cols[0].i : null; const own = b.ids.find(i => this.f.t[i] === this.pin); if (own != null) return own;
     const now = b.ids.find(i => t >= this.f.t[i] && t < this.f.t[i] + H); if (now != null) return now; const w = b.x0 && b.x0.best; if (w) { const k = b.ids.find(i => this.f.t[i] + H > w.from); if (k != null) return k; }
     const m = b.ids.find(i => this.f.t[i] >= b.n.mid - H / 2); return m != null ? m : b.ids[0];
   };
   P.hover = function (e) { const x = e.clientX - this.scroll.getBoundingClientRect().left + this.scroll.scrollLeft; let lo = 0, hi = this.cols.length - 1; while (lo < hi) { const m = (lo + hi + 1) >> 1; if (this.cols[m].x <= x) lo = m; else hi = m - 1; } if (this.cols[lo]) this.setCursor(this.cols[lo].i); };
   P.step = function (d) { const k = this.cols.findIndex(c => c.i === this.cursor), n = this.cols[U.clamp(k + d, 0, this.cols.length - 1)]; if (!n) return; this.setCursor(n.i); const s = this.scroll, vw = s.clientWidth; if (n.x < s.scrollLeft + 20) s.scrollLeft = n.x - vw / 3; else if (n.x + this.cell > s.scrollLeft + vw - 20) s.scrollLeft = n.x - vw * 0.66; };
+  // clicking an hour keeps the marker there and tells the rest of the page
+  P.pick = function () { const c = this.cols && this.cols.find(k => k.i === this.cursor); if (!c) return; this.pin = this.f.t[c.i]; if (this.onPick) this.onPick(this.pin, c.key); };
+  P.showTime = function (t) { // the map is playing: follow it, and bring the hour into view if it is off to one side
+    const c = this.cols && this.cols.find(k => t >= this.f.t[k.i] && t < this.f.t[k.i] + H); if (!c) return; this.pin = this.f.t[c.i]; this.setCursor(c.i); const s = this.scroll, vw = s.clientWidth; if (c.x < s.scrollLeft || c.x + this.cell > s.scrollLeft + vw) { this.auto = Date.now() + 200; s.scrollLeft = c.x - vw / 3; } };
   P.setCursor = function (i) {
     if (i == null) return; const c = this.cols.find(k => k.i === i); if (!c) return; this.cursor = i; this.cur.style.transform = 'translateX(' + c.x + 'px)'; const f = this.f, t = f.t[i], tz = f.site.tz, small = window.innerWidth < 760;
-    for (const [r, o] of this.outs) { const v = r.a[i]; o.textContent = U.ok(v) ? r.show(v) : '–'; }
+    for (const [r, o] of this.outs) { const v = r.a[i]; o.textContent = U.ok(v) ? r.show(v, i) : '–'; }
     const sun = f.sunAlt[i], mo = f.moonAlt[i], lines = [U.h('b', null, (small ? U.day(t, tz, { weekday: 'short' }) + ' ' + U.parts(t, tz).day : U.day(t, tz)) + ', ' + U.time(t, tz, 'short'))];
     lines.push(U.h('span', null, sun > -0.8 ? 'Sun ' + Math.round(sun) + '° up' : sun > -6 ? 'Civil twilight' : sun > -12 ? 'Nautical twilight' : sun > -18 ? 'Astronomical twilight' : 'Fully dark')); lines.push(U.h('span', null, mo > 0 ? 'Moon ' + Math.round(mo) + '° up' + (small ? '' : ', ' + Math.round((1 - Math.cos(f.phase[i] * U.D2R)) * 50) + '% lit') : 'Moon down')); if (sun < -6 && !small) lines.push(U.h('span', null, 'Faintest star about mag ' + f.nelm[i].toFixed(1)));
     this.head.replaceChildren(...lines); if (this.onCursor) this.onCursor(i);
@@ -100,18 +105,26 @@
     b.ids.forEach((i, k) => { const p = U.parts(f.t[i], tz), dark = f.sunAlt[i] < -12; c.fillStyle = dark ? D.css('--ink') : D.css('--ink3'); if (p.minute) { c.font = D.font(10, 550); c.fillText((NG.settings.clock === '24' ? p.hour : p.hour % 12 || 12) + ':' + p.minute, k * cw + cw / 2, SKY + 11); } else c.fillText(U.hourLabel(f.t[i], tz), k * cw + cw / 2, SKY + 11); });
     if (x0) for (const o of x0.windows) { c.fillStyle = D.css('--pick'); c.fillRect(X(o.from), SKY + AXIS - 3, X(o.to) - X(o.from), 3); }
     for (const r of this.R) {
-      if (r.grp) continue;
+      if (r.grp || r.under) continue; if (r.lines) { this.paintLines(c, b, r); continue; }
       b.ids.forEach((i, k) => {
         const v = r.a[i], x = k * cw, night = f.sunAlt[i] < -10; c.globalAlpha = 1;
         if (!U.ok(v)) { c.fillStyle = D.css('--raised'); c.globalAlpha = 0.45; c.fillRect(x, r.y, cw, r.h - 1); c.globalAlpha = 1; return; }
         if (r.bar) { const bh = Math.max(1, r.bar(v) * (r.h - 5)); c.fillStyle = D.css('--ink3'); c.globalAlpha = night ? 0.95 : 0.4; c.fillRect(x + 1, r.y + r.h - 3 - bh, cw - 2, bh); c.globalAlpha = 1; return; }
-        if (r.plain) { c.fillStyle = D.css('--ink'); c.globalAlpha = night ? 1 : 0.6; c.font = D.font(12, 550); c.textAlign = 'center'; c.fillText(r.t(v), x + cw / 2, r.y + r.h / 2 + 0.5); c.globalAlpha = 1; return; }
+        if (r.plain) { c.fillStyle = D.css('--ink'); c.globalAlpha = night ? 1 : 0.6; c.font = D.font(12, 550); c.textAlign = 'center'; if (!r.sparse || r.sparse(i)) c.fillText(r.t(v), x + cw / 2, r.y + r.h / 2 + 0.5); c.globalAlpha = 1; return; }
         const q = r.q(v), blank = r.skip && r.skip(v); c.globalAlpha = night ? 1 : 0.42; c.fillStyle = blank ? D.css('--raised') : D.ramp(q); if (blank) c.globalAlpha *= 0.55; c.fillRect(x, r.y, cw + 0.3, r.h - 1);
-        if (r.t && !blank) { c.globalAlpha = night ? 1 : 0.75; c.fillStyle = night ? D.inkOn(q) : D.css('--ink'); c.font = D.font(r.lead ? 13.5 : 12, r.lead ? 650 : 550); c.textAlign = 'center'; c.fillText(r.t(v), x + cw / 2, r.y + (r.h - 1) / 2 + 0.5); } c.globalAlpha = 1;
+        if (r.t && !blank) { c.globalAlpha = night ? 1 : 0.75; c.fillStyle = night ? D.inkOn(q) : D.css('--ink'); c.font = D.font(r.lead ? 13.5 : 12, r.lead ? 650 : 550); c.textAlign = 'center'; const up = r.from && U.ok(r.from[i]); c.fillText(r.t(v), x + cw / 2, r.y + (r.h - 1) / 2 + 0.5 + (up ? 8 : 0)); if (up) arrow(c, x + cw / 2, r.y + 11, r.from[i] + 180); } c.globalAlpha = 1;
       });
     }
     // midnight divider
     b.ids.forEach((i, k) => { if (k && U.parts(f.t[i], tz).hour === 0) { c.fillStyle = D.css('--line2'); c.globalAlpha = 0.7; c.fillRect(k * cw - 0.5, SKY, 1, this.total - SKY); c.globalAlpha = 1; } });
+  };
+  const arrow = (c, x, y, to) => { c.save(); c.translate(x, y); c.rotate(to * U.D2R); c.beginPath(); c.moveTo(0, -7); c.lineTo(4.5, 6); c.lineTo(0, 3); c.lineTo(-4.5, 6); c.closePath(); c.fill(); c.restore(); };
+  P.paintLines = function (c, b, r) { // air temperature and dew point on one scale, so you can see them meet
+    const cw = this.cell, f = this.f, all = r.lines.flatMap(l => l[0]).filter(U.ok), lo = Math.min(...all), hi = Math.max(...all), Y = v => r.y + 17 + (hi - v) / Math.max(4, hi - lo) * (r.span - 34); c.lineJoin = 'round'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.font = D.font(12, 550);
+    for (const [a, col, side] of r.lines) {
+      c.strokeStyle = c.fillStyle = D.css(col); c.lineWidth = 2; c.beginPath(); let on = false; b.ids.forEach((i, k) => { if (!U.ok(a[i])) { on = false; return; } const x = k * cw + cw / 2, y = Y(a[i]); if (on) c.lineTo(x, y); else c.moveTo(x, y); on = true; }); c.stroke();
+      b.ids.forEach((i, k) => { if (k % 2 === 0 && U.ok(a[i])) c.fillText(U.temp(a[i]), k * cw + cw / 2 + 2, Y(a[i]) + side * 10); });
+    }
   };
   P.paintSky = function (c, b, w) {
     const f = this.f, cw = this.cell, site = f.site, sx = 2, W = Math.ceil(w / sx), Hh = SKY / 2, im = new ImageData(W, Hh), n = b.ids.length, nz = b.ids[0], at = (a, u) => { const k = U.clamp(u - 0.5, 0, n - 1), i = Math.floor(k), j = Math.min(n - 1, i + 1), p = a[b.ids[i]], q = a[b.ids[j]]; return p == null ? q || 0 : q == null ? p : U.lerp(p, q, k - i); };

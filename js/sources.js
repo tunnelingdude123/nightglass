@@ -70,9 +70,9 @@
     return out;
   }, force);
   S.extras = (site, force) => cached('extra|' + at(site), 45 * MIN, async () => {
-    const V = ['precipitation_probability', 'visibility', 'total_column_integrated_water_vapour', 'weather_code', 'surface_pressure'];
+    const V = ['precipitation_probability', 'visibility', 'total_column_integrated_water_vapour', 'weather_code', 'surface_pressure', 'wind_direction_10m'];
     const j = await get(OM + q(site) + '&hourly=' + V.join(',') + '&past_days=1&forecast_days=11&timeformat=unixtime&timezone=GMT');
-    return { t: j.hourly.time.map(t => t * 1000), pop: j.hourly.precipitation_probability, vis: j.hourly.visibility, pwv: r1(j.hourly.total_column_integrated_water_vapour || []), wx: j.hourly.weather_code, pres: r1(j.hourly.surface_pressure || []) };
+    return { t: j.hourly.time.map(t => t * 1000), wdir: j.hourly.wind_direction_10m || [], pop: j.hourly.precipitation_probability, vis: j.hourly.visibility, pwv: r1(j.hourly.total_column_integrated_water_vapour || []), wx: j.hourly.weather_code, pres: r1(j.hourly.surface_pressure || []) };
   }, force);
   S.upper = (site, force) => cached('upper|' + at(site), 2 * 60 * MIN, async () => {
     const V = NG.seeing.LEVELS.flatMap(l => ['temperature_', 'wind_speed_', 'wind_direction_', 'geopotential_height_'].map(v => v + l + 'hPa'));
