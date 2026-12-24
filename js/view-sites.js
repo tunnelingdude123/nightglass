@@ -24,7 +24,7 @@
 
   NG.openSites = function () {
     const body = h('div'), draw = () => {
-      const f = finder(p => { NG.useSite(p, true); U.$('#dlg').close(); U.toast(p.name + ' saved'); });
+      const f = finder(p => { U.$('#dlg').close(); NG.addSite(p); });
       const list = NG.sites.map((s, i) => h('div', { class: 'siterow' }, h('button', { onclick: () => { NG.useSite(s); U.$('#dlg').close(); } }, h('b', null, s.name), s === NG.site ? ' (showing)' : '', h('small', null, s.lat.toFixed(3) + ', ' + s.lon.toFixed(3) + (s.sqm ? ', Bortle ' + NG.glow.bortle(s.sqm) : '') + (U.ok(s.elev) ? ', ' + U.elev(s.elev) : ''))), h('div', { class: 'row tight' }, i ? h('button', { class: 'btn', title: 'Move up', 'aria-label': 'Move ' + s.name + ' up', onclick: () => { NG.sites.splice(i - 1, 0, NG.sites.splice(i, 1)[0]); NG.saveSites(); draw(); } }, 'Up') : null, h('button', { class: 'btn', onclick: () => edit(s, draw) }, 'Edit'))));
       body.replaceChildren(f.el, h('h3', null, 'Your sites'), h('div', null, list), h('div', { class: 'row' }, NG.sites.length > 1 ? h('button', { class: 'btn main', onclick: () => { U.$('#dlg').close(); NG.go('sites'); } }, 'Compare all sites') : null, NG.site ? h('button', { class: 'btn', onclick: () => { const s = NG.site; U.copy((/^https?:/.test(location.protocol) ? location.href.split('#')[0] : '') + '#at=' + s.lat + ',' + s.lon + ',' + encodeURIComponent(s.name), /^https?:/.test(location.protocol) ? 'Link to this site' : 'Site code'); } }, 'Share this site') : null));
       setTimeout(() => f.inp.focus(), 30);

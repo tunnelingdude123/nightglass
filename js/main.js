@@ -28,11 +28,14 @@
   const tell = (why, arg) => { if (current && V[current]) V[current].update(why, arg); };
 
   // ---------- site ----------
+  const next = s => NG.sites.find(x => Math.abs(x.lat - s.lat) < 0.004 && Math.abs(x.lon - s.lon) < 0.004); // within about 450 m
+  // save: true keeps a new place unless there is a saved one next to it, which is opened instead; 'anyway' keeps it regardless
   NG.useSite = function (s, save) {
     if (s.tz && !s.id) s.tzOk = s.tzSeen = true; /* only a place fresh from search brings a zone that can be trusted */ s = Object.assign({ id: 's' + Date.now().toString(36), tz: Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC' }, s); s.lat = U.round(U.clamp(s.lat, -90, 90), 5); s.lon = U.round(U.mod(s.lon + 180, 360) - 180, 5); if (!U.validTz(s.tz)) s.tz = 'UTC';
-    const old = NG.sites.find(x => Math.abs(x.lat - s.lat) < 0.004 && Math.abs(x.lon - s.lon) < 0.004); if (old) s = old; else if (save) { NG.sites.push(s); NG.saveSites(); }
+    const old = NG.sites.find(x => x.id === s.id) || save !== 'anyway' && next(s); if (old) s = old; else if (save) { NG.sites.push(s); NG.saveSites(); }
     NG.site = s; U.store.set('siteId', s.id); NG.fc = null; NG.raw = {}; NG.loadErr = null; passes = null; NG.night = A.tonight(s); if (V.forecast.chart) V.forecast.chart.placed = false; V.forecast.obs(null); header(); strip(); if (current) { if (current === 'start') { history.replaceState(null, '', '#forecast'); current = null; } route(); tell('site'); } load();
   };
+  NG.addSite = p => { const old = next(p), name = p.name; NG.useSite(p, true); if (old) U.toast(name + ' is right next to ' + old.name + ', so that one is open.', { label: 'Add it anyway', run: () => NG.useSite(p, 'anyway') }); else U.toast(name + ' saved'); };
   NG.editSite = s => { NG.saveSites(); if (s === NG.site) { header(); rebuild(); } };
   async function fillSite(s) { // time zone, elevation and light pollution are looked up once, then kept
     let ch = false; if (!s.tzOk || !U.ok(s.elev)) try { const p = await S.place(s.lat, s.lon); if (!s.tzOk && U.validTz(p.tz)) { if (p.tz !== s.tz) { s.tz = p.tz; if (s === NG.site) NG.night = A.tonight(s); } s.tzOk = s.tzSeen = true; } if (!U.ok(s.elev)) s.elev = Math.round(p.elev); ch = true; } catch (e) { /* try again next time */ }
