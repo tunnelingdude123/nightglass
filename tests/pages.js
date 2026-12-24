@@ -145,6 +145,10 @@ const checks = [
   },
   async () => { // refreshing while the slow upper-air request is still out
     const x = await open(), marks = () => x.run(() => [NG.score.night(NG.fc, NG.fc.nights[1]).planets.v, NG.fc.nights[1].seeing]), was = await marks(), held = []; await x.ctx.route(u => u.search.includes('hPa'), r => held.push(r)); await x.run(() => { NG.refresh(); }); await x.settle(); const now = await marks(); ok(held.length === 1 && was[1] != null && String(now) === String(was), 'ratings hold still while a refresh is under way', [was, now]); await held[0].fallback(); await x.settle(); ok(!x.errors.length, 'and it finishes cleanly', x.errors); await x.close();
+  },
+  async () => { // a retired weather model, on the page
+    const x = await open({ missing: ['om'] }); await x.ctx.route(u => u.search.includes('cloud_cover') && u.search.includes('models='), async r => { const cors = { 'access-control-allow-origin': '*' }; if (r.request().url().includes('jma_seamless')) return r.fulfill({ status: 400, headers: cors, json: { error: true, reason: 'Data corrupted at path \'\'. Cannot initialize MultiDomains from invalid String value jma_seamless.' } }); r.fulfill({ headers: cors, json: answer('om', await x.run(() => Date.now()), () => 5) }); }); await x.run(() => { NG.refresh(); }); await x.settle(); await x.run(() => NG.openSettings()); const t = await x.text('#dlg');
+    ok(await x.run(() => NG.fc.used) === 4 && /JMA\s+[^\n]*Not available from the weather service/.test(t) && !/GFS\s+[^\n]*Not available/.test(t) && !x.errors.length, 'a retired weather model is shown as unavailable in Settings, and the rest carry on', [await x.run(() => NG.fc.used), x.errors]); await x.close();
   }
 ];
 async function weakSignal() { // the saved copy opens when the connection hangs. Real clock, real service worker
