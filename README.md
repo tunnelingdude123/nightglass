@@ -72,8 +72,9 @@ Plain HTML, CSS and JavaScript with no build step. Edit a file, reload the page.
     data/              catalogues
     tests/run.js       checks the sums against published values: node tests/run.js
     tests/pages.js     opens every page in a browser with made-up weather (needs Playwright)
+    tests/feeds.js     asks every live service once whether it still answers as expected: node tests/feeds.js
 
-Both sets of checks run on GitHub after every push. When you change a file the app uses, raise the number at the top of `sw.js` once before it goes to `main`, or people keep their old offline copy. The first set of checks fails if you forget.
+The first two sets of checks run on GitHub after every push. The live services are asked once a week, separately, so an outage elsewhere never holds up a change; if that one fails, a service has changed or is down. When you change a file the app uses, raise the number at the top of `sw.js` once before it goes to `main`, or people keep their old offline copy. `tests/run.js` fails if you forget.
 
 ## Credits
 
