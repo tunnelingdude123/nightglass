@@ -134,8 +134,9 @@
   F.levelWord = { go: 'Go', maybe: 'Maybe', no: 'No', light: 'No darkness', none: 'No data' };
 
   // Load everything for a site. Calls back as pieces arrive so the first chart is up fast.
-  F.load = async function (site, force, onPart) {
-    const raw = {}, part = (k, p) => p.then(v => { raw[k] = v; onPart(raw, k); }, e => { raw[k + 'Err'] = e.message; onPart(raw, k); });
+  // Pieces already on screen stay until their replacement is here. One that fails is dropped: the sources hand out their own saved copy while it is still worth showing.
+  F.load = async function (site, force, onPart, old) {
+    const raw = Object.assign({}, old), part = (k, p) => p.then(v => { raw[k] = v; delete raw[k + 'Err']; onPart(raw, k); }, e => { delete raw[k]; raw[k + 'Err'] = e.message; onPart(raw, k); });
     await Promise.all([part('om', S.clouds(site, force)), part('extra', S.extras(site, force)), part('upper', S.upper(site, force)), part('air', S.air(site, force)), part('metno', S.metno(site, force)), part('nws', S.nws(site, force)), part('kp', S.kp(force))]);
     return raw;
   };

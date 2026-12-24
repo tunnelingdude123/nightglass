@@ -65,7 +65,7 @@
   async function load(force) {
     const s = NG.site, k = ++token; if (!s) return; $('#updated').textContent = 'Updating'; fillSite(s); NG.loadErr = null;
     S.nowObs(s).then(o => { if (k === token) V.forecast.obs(o); }).catch(() => {});
-    const raw = await NG.forecast.load(s, force, (r) => { if (k === token) { NG.raw = r; rebuild(); } }); if (k !== token) return;
+    const raw = await NG.forecast.load(s, force, (r) => { if (k === token) { NG.raw = r; rebuild(); } }, NG.raw); if (k !== token) return;
     if (!usable(raw)) { NG.loadErr = navigator.onLine === false ? 'You are offline and there is no saved forecast for this site. Targets, the sky chart, the calendar and the tools still work.' : 'The weather service did not answer (' + raw.omErr + '). Targets, the sky chart and the calendar still work.'; tell('forecast'); foot(); } NG.lastLoad = Date.now(); setTimeout(() => { if (k === token && NG.fc) { NG.score.remember(NG.fc); NG.score.keep(NG.fc); alerts(); } }, 400); // after the last piece has been worked in
   }
   NG.refresh = () => load(true);
