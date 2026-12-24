@@ -68,6 +68,7 @@ Plain HTML, CSS and JavaScript with no build step. Edit a file, reload the page.
     js/sky-gl.js       paints the stars, air and ground of the sky chart on the graphics card
     js/view-*.js       one file per page
     css/app.css        colours are at the top
+    css/fonts-inline.css  the fonts written into the page, only for opening it from disk
     data/              catalogues
     tests/run.js       checks the sums against published values: node tests/run.js
     tests/pages.js     opens every page in a browser with made-up weather (needs Playwright)

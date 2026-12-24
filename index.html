@@ -13,7 +13,9 @@
 <link rel="stylesheet" href="lib/leaflet.css">
 <link rel="stylesheet" href="css/fonts.css">
 <link rel="stylesheet" href="css/app.css">
-<script>/* set the theme before first paint */
+<script>/* opened from disk, Firefox will not load font files, so bring them along in the page */
+if (location.protocol === 'file:') { var f = document.createElement('link'); f.rel = 'stylesheet'; f.href = 'css/fonts-inline.css'; document.head.append(f); }
+/* set the theme before first paint */
 try { var s = JSON.parse(localStorage.getItem('ng:settings') || '{}'); document.documentElement.dataset.theme = s.theme || 'dusk'; if (s.red) document.documentElement.dataset.red = '1'; } catch (e) {}
 </script>
 </head>
