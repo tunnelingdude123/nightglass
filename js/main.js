@@ -50,6 +50,14 @@
   }
   function header() { const s = NG.site; $('#siteName').textContent = s ? s.name : 'Choose a site'; $('#siteSky').textContent = s && s.sqm ? 'Bortle ' + NG.glow.bortle(s.sqm) : ''; }
 
+  // Another tab saved something: take it in, or the next save here would write over it. Objects are kept, since forms and lookups may be holding them
+  const refill = (o, v) => { for (const k in o) if (!(k in v)) delete o[k]; return Object.assign(o, v); };
+  window.addEventListener('storage', e => {
+    if (e.key === 'ng:settings') { refill(NG.settings, Object.assign({}, DEF, U.store.get('settings', {}))); NG.emit('settings'); }
+    if (e.key !== 'ng:sites') return; const s = NG.site, was = s && [s.lat, s.lon, s.tz].join(); NG.sites = U.store.get('sites', []).map(n => { const o = NG.sites.find(x => x.id === n.id); return o ? refill(o, n) : n; }); if (!s) return;
+    if (!NG.sites.length) location.reload(); else if (!NG.sites.includes(s)) { NG.useSite(NG.sites[0]); U.toast(s.name + ' was removed in another tab'); } else if ([s.lat, s.lon, s.tz].join() !== was) NG.useSite(s); else { header(); rebuild(); if (current === 'sites') tell('site'); }
+  });
+
   // ---------- loading ----------
   // the main service normally carries the forecast; if it fails outright, the two that come from elsewhere will do
   const usable = r => !!r && (!!r.om || !!r.omErr && !!(r.metno || r.nws));
