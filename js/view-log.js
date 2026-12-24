@@ -19,7 +19,7 @@
   function draw() {
     const l = get(), s = NG.site, ton = A.tonight(s), plan = key => (U.store.get('plans', {})[s.id + '|' + key] || []).map(p => { const o = T.byId(p.id); return o ? T.label(o) : p.id; }).join(', ');
     // most logs get written the morning after
-    const last = U.keyAdd(ton, -1), owed = !l.some(e => e.key === last && e.siteId === s.id) && (!!NG.score.kept(s, last) || !!plan(last)), start = key => edit({ key, site: s.name, what: plan(key), n: 1, ...auto(key) });
+    const last = U.keyAdd(ton, -1), owed = !l.some(e => e.key === last && e.siteId === s.id) && (!!NG.score.kept(s, last) || !!plan(last)), start = key => edit(l.find(e => e.key === key && e.siteId === s.id) || { key, site: s.name, what: plan(key), n: 1, ...auto(key) });
     const head = h('div', { class: 'hd' }, h('h1', null, 'Observing log'), h('div', { class: 'seg', role: 'group', 'aria-label': 'Part of the log' }, [['nights', 'Nights'], ['seen', 'Seen'], ['hours', 'Exposures']].map(([k, t]) => h('button', { 'aria-pressed': String(tab === k), onclick: () => { tab = k; draw(); } }, t))), h('div', { class: 'row end' }, tab === 'nights' && l.length ? h('button', { class: 'btn', onclick: () => U.download('nightglass-log.csv', '\ufeff' + csv(l), 'text/csv') }, 'Save CSV') : null, tab === 'nights' && owed ? h('button', { class: 'btn main', onclick: () => start(last) }, 'Log last night') : null, tab === 'nights' ? h('button', { class: 'btn' + (owed ? '' : ' main'), onclick: () => start(NG.night) }, 'Log ' + (NG.night === ton ? 'tonight' : U.keyLabel(NG.night, { month: 'short', day: 'numeric' }))) : null));
     el.replaceChildren(head, tab === 'nights' ? remind(l) : '', ...(tab === 'seen' ? seenView() : tab === 'hours' ? hoursView() : nights(l)));
   }

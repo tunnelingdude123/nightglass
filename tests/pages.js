@@ -153,6 +153,9 @@ const checks = [
   async () => { // exporting the events twice, a day apart
     const x = await open({ hash: '#events' }), save = async () => { await x.p.waitForFunction(() => !document.querySelector('#v-events .wait'), null, { timeout: 30000 }); const [d] = await Promise.all([x.p.waitForEvent('download'), x.p.click('text="Export these"')]), t = fs.readFileSync(await d.path(), 'utf8'); return { t, ids: [...t.matchAll(/UID:(\S+)/g)].map(m => m[1]) }; }, a = await save(); await x.p.clock.fastForward(24 * HOUR); await x.settle(61e3); await x.settle(); const b = await save(), fresh = b.ids.filter(i => !a.ids.includes(i));
     ok(new Set(a.ids).size === a.ids.length && b.ids.length - fresh.length > 20 && fresh.length < 9 && fresh.every(i => i.slice(0, 8) > '20270206'), 'events exported again the next day are the same events', [a.ids.length, b.ids.length, fresh]); ok(/DTSTART;VALUE=DATE:\d{8}\r\nDTEND;VALUE=DATE:\d{8}\r\nSUMMARY:Dark weekend/.test(a.t) && !x.errors.length, 'and a dark weekend is saved as whole days', x.errors); await x.close();
+  },
+  async () => { // a quick note, then the log
+    const x = await open({ hash: '#field' }); await x.p.click('.view:not([hidden]) >> text=Quick note'); await x.p.fill('#dlg textarea', 'Lovely Orion'); await x.p.click('text=Save note'); await x.go('log'); await x.p.click('text=Log tonight'); ok(await x.p.inputValue('#dlg textarea').then(v => /Lovely Orion/.test(v)), '"Log tonight" opens the entry a quick note has started'); await x.p.selectOption('#dlg select', 'Clear'); await x.p.click('text=Save entry'); await x.settle(300); const l = await x.run(() => NG.util.store.get('log')); ok(l.length === 1 && l[0].sky === 'Clear' && /Lovely/.test(l[0].notes) && !x.errors.length, 'so the night stays in one entry', [l, x.errors]); await x.close();
   }
 ];
 // The checks above block service workers, so these two have their own. No routing here: it would switch off the browser's own cache
