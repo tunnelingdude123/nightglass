@@ -1,0 +1,1 @@
+{ "name": "Nightglass", "short_name": "Nightglass", "description": "Astronomy forecast and session planner", "start_url": "index.html", "display": "standalone", "background_color": "#17212C", "theme_color": "#17212C", "icons": [{ "src": "icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" }] }

@@ -1,0 +1,78 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dusk">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Nightglass</title>
+<meta name="description" content="Astronomy forecast and session planner. Cloud from up to thirteen sources, averaged, with seeing, transparency, targets and an observing calendar.">
+<meta name="theme-color" content="#17212C">
+<meta name="referrer" content="strict-origin-when-cross-origin">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="stylesheet" href="lib/leaflet.css">
+<link rel="stylesheet" href="css/fonts.css">
+<link rel="stylesheet" href="css/app.css">
+<script>/* set the theme before first paint */
+try { var s = JSON.parse(localStorage.getItem('ng:settings') || '{}'); document.documentElement.dataset.theme = s.theme || 'dusk'; if (s.red) document.documentElement.dataset.red = '1'; } catch (e) {}
+</script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="top">
+  <a class="brand" href="#forecast" aria-label="Nightglass, forecast"><svg viewBox="0 0 32 32" aria-hidden="true"><circle cx="16" cy="16" r="13.5" fill="none" stroke="currentColor" stroke-width="2"/><path d="M21.5 8.6a9 9 0 1 0 0 14.8 10.4 10.4 0 0 1 0-14.8z" fill="currentColor"/></svg><span>Nightglass</span></a>
+  <button class="site" id="siteBtn" aria-haspopup="dialog"><span id="siteName">Choose a site</span><small id="siteSky"></small><i class="caret"></i></button>
+  <nav id="nav" aria-label="Sections"></nav>
+  <div class="topbtns">
+    <button id="redBtn" class="tbtn" aria-pressed="false" title="Red light mode (R)">Red light</button>
+    <button id="setBtn" class="tbtn" title="Settings (,)">Settings</button>
+  </div>
+</header>
+<div id="nights" class="nights" role="tablist" aria-label="Choose a night"></div>
+<div id="notice" class="notice" hidden></div>
+<main id="main" tabindex="-1">
+  <section id="v-start" class="view" hidden></section>
+  <section id="v-forecast" class="view" hidden></section>
+  <section id="v-targets" class="view" hidden></section>
+  <section id="v-sky" class="view" hidden></section>
+  <section id="v-map" class="view" hidden></section>
+  <section id="v-calendar" class="view" hidden></section>
+  <section id="v-passes" class="view" hidden></section>
+  <section id="v-tools" class="view" hidden></section>
+  <section id="v-log" class="view" hidden></section>
+  <section id="v-sites" class="view" hidden></section>
+</main>
+<footer class="foot"><span id="updated"></span><button class="link" id="aboutBtn">Where the numbers come from</button></footer>
+<dialog id="dlg"></dialog>
+<div id="toasts" class="toasts" aria-live="polite"></div>
+<div id="redlight" aria-hidden="true"></div>
+<noscript><p style="padding:2rem">Nightglass needs JavaScript to fetch forecasts and work out the sky for your site.</p></noscript>
+
+<script src="lib/astronomy.browser.min.js"></script>
+<script src="lib/satellite.min.js"></script>
+<script src="lib/leaflet.js"></script>
+<script src="js/util.js"></script>
+<script src="data/dso.js"></script>
+<script src="data/stars.js"></script>
+<script src="js/astro.js"></script>
+<script src="js/skyglow.js"></script>
+<script src="js/seeing.js"></script>
+<script src="js/sources.js"></script>
+<script src="js/forecast.js"></script>
+<script src="js/targets.js"></script>
+<script src="js/sats.js"></script>
+<script src="js/events.js"></script>
+<script src="js/draw.js"></script>
+<script src="js/chart.js"></script>
+<script src="js/view-forecast.js"></script>
+<script src="js/view-targets.js"></script>
+<script src="js/view-sky.js"></script>
+<script src="js/view-map.js"></script>
+<script src="js/view-calendar.js"></script>
+<script src="js/view-passes.js"></script>
+<script src="js/view-tools.js"></script>
+<script src="js/view-log.js"></script>
+<script src="js/view-sites.js"></script>
+<script src="js/settings.js"></script>
+<script src="js/main.js"></script>
+</body>
+</html>

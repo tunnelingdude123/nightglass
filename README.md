@@ -1,0 +1,56 @@
+# Nightglass
+
+An astronomy forecast and session planner. Open `index.html` in Chrome, Edge, Firefox or Safari. There is nothing to install and no account.
+
+The first time, type a town or coordinates. After that it opens on your site.
+
+## What it does
+
+**Forecast.** Ten nights, hour by hour. Cloud comes from up to thirteen sources, shown one by one and as an average, with a measure of how much they disagree. Below that: transparency with smoke, seeing, jet stream, sky darkness, dew, wind and rain. Bluer is better on every row.
+
+**Targets.** 2,155 deep-sky objects ranked for the night you pick, allowing for clear hours, altitude, the Moon, your horizon and your field of view. Planets, Jupiter's moons and current comets too. Frame a target over a sky photo, then build a timed plan you can print, copy, or save as CSV or a calendar file.
+
+**Sky.** The whole sky at any time of night, cut off by your own trees and rooftops if you draw them.
+
+**Map.** Live satellite and radar, light pollution, and forecast cloud, seeing, jet stream, smoke, dew and wind. "Find clear dark sky" looks for somewhere better within driving distance.
+
+**Calendar.** Moon phases, meteor showers, eclipses, planets and close pairings for any year, worked out for your site, plus a chart of every night of the year.
+
+**Passes.** ISS, Tiangong and Hubble, and whether aurora might reach you.
+
+**Tools.** Equipment, sub-exposure length, eyepieces, polar alignment, mount setup, untracked exposures, sky brightness, packing list.
+
+**Log.** Notes on each night, saved next to what the forecast had said.
+
+Press `?` in the app for keyboard shortcuts. `R` turns everything on screen pure red.
+
+## Good to know
+
+- Your sites, plans and log live in the browser you use, not in this folder. Settings has a backup button.
+- It needs a connection for new forecasts. Without one it shows the last forecast it saved. Targets, the sky chart, the calendar and most tools work offline.
+- Seeing is an estimate. It is better at telling good nights from bad ones than at predicting arcseconds. If you log your star sizes, it will offer a correction for your site.
+- Alerts only fire while the page is open.
+- The weather feeds are free for personal, non-commercial use. If you want to sell this or run it for a lot of people, you need a paid Open-Meteo plan and should check the terms of the others.
+
+## Using it on a phone
+
+Put the whole folder on any static web host (GitHub Pages, Netlify and Cloudflare Pages all have free plans), open the address on your phone and add it to the home screen. Hosted that way it also opens offline.
+
+## Changing things
+
+Plain HTML, CSS and JavaScript with no build step. Edit a file, reload the page.
+
+    js/sources.js      every outside feed, and the list of cloud models
+    js/forecast.js     averaging, scoring, the sentence at the top
+    js/seeing.js       the seeing calculation and its calibration
+    js/targets.js      how targets are ranked
+    js/chart.js        the forecast chart
+    js/view-*.js       one file per page
+    css/app.css        colours are at the top
+    data/              catalogues
+
+## Credits
+
+Weather: Open-Meteo (NOAA, ECMWF, DWD, Environment Canada, Met Office, Météo-France, JMA, CMA, CAMS), MET Norway, US National Weather Service. Space weather: NOAA SWPC. Satellite imagery: NASA GIBS, EUMETSAT. Radar: RainViewer. Light pollution: David Lorenz. Orbits: CelesTrak, Minor Planet Center. Meteor showers: International Meteor Organization. Sky photos: Digitized Sky Survey via CDS. Base maps: Esri, NASA, OpenStreetMap contributors.
+
+Code: Astronomy Engine (MIT), satellite.js (MIT), Leaflet (BSD-2). Typeface: Encode Sans (OFL). Stars: d3-celestial (BSD-3). Deep-sky data: OpenNGC (CC BY-SA 4.0) and Stellarium (GPL-2.0-or-later), so `data/dso.js` carries those licences if you share it.
