@@ -33,7 +33,7 @@ Press `?` in the app for keyboard shortcuts. `R` turns everything on screen pure
 ## Good to know
 
 - Your sites, plans and log live in the browser you use, not in this folder. Settings has a backup button, and the log reminds you to use it.
-- If the main weather service is down, cloud still comes from MET Norway and, in the US, the National Weather Service.
+- If the main weather service is down, cloud still comes from MET Norway and, in the US, the National Weather Service. MET Norway also stands in for wind, rain and temperature. Where wind or rain is unknown, a night is never rated better than Maybe.
 - It needs a connection for new forecasts. Without one it shows the last forecast it saved. Targets, the sky chart, the calendar and most tools work offline.
 - Seeing is an estimate. It is better at telling good nights from bad ones than at predicting arcseconds. If you log your star sizes, it will offer a correction for your site.
 - Ratings and "Best" are judgements built from the forecast. Settings has the limits they use.
