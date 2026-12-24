@@ -113,6 +113,7 @@ window.NG = window.NG || {};
   const p2 = n => String(n).padStart(2, '0');
   U.dateKey = (ms, tz) => { const p = U.parts(ms, tz); return p.year + '-' + p2(p.month) + '-' + p2(p.day); };
   U.keyAdd = (key, n) => { const [y, m, d] = key.split('-').map(Number); return new Date(Date.UTC(y, m - 1, d + n)).toISOString().slice(0, 10); };
+  U.realKey = key => /^(19|20|21)\d\d-\d\d-\d\d$/.test(key) && !isNaN(Date.parse(key)) && U.keyAdd(key, 0) === key; // a date that exists, in years the sums are good for
   U.keyNoon = (key, tz) => { const [y, m, d] = key.split('-').map(Number); return U.fromLocal(y, m, d, 12, 0, tz); };
   U.nightKey = (ms, tz) => { const p = U.parts(ms, tz); const k = U.dateKey(ms, tz); return p.hour < 12 ? U.keyAdd(k, -1) : k; }; // a night is named for the evening it starts
   U.time = function (ms, tz, opt) {

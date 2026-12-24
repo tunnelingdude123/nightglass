@@ -101,6 +101,7 @@
       setInterval(() => { if (!live || root.hidden || document.hidden) return; const n = A.night(NG.site, NG.night), was = t; if (Date.now() - was < (field() < 20 ? 1000 : 10e3)) return; t = Math.min(Date.now(), n.t1); sync(); redraw(); }, 1000); steer();
     },
     update(why, arg) {
+      if (arg && !isNaN(arg) && !(+arg > Date.UTC(2000, 0) && +arg < Date.UTC(2200, 0))) arg = null; // not a time this chart can show
       const n = A.night(NG.site, NG.night); size(); if (arg && +arg) { t = +arg; pass = null; live = false; still(); const a = all(); aim(a.az, a.alt, a.F); } else if (t == null || t < n.t0 || t > n.t1 || why === 'site' || why === 'day') { const now = Date.now(), dk = A.darkSpan(n) || n.down || [n.mid, n.mid]; live = now > dk[0] && now < dk[1]; t = live ? now : U.clamp(dk[0] + 3600e3, n.t0, n.t1); pass = null; }
       if (why === 'site') { pick = lock = null; } sync(); draw(); if (arg && !+arg) { const x = find(arg, 1)[0]; if (x) look(x, true); } panel(); about(); NG.getPasses().then(x => { passes = x.passes.filter(p => p.start.t >= n.t0 && p.start.t < n.t1); if (arg && +arg) pass = passes.find(p => Math.abs(p.top.t - arg) < 600e3) || null; panel(); redraw(); }).catch(() => { passes = []; });
     }, leave() { stop(); still(); free(); fill(false); show(null); }, resize() { size(); redraw(); }, repaint() { redraw(); panel(); about(); },

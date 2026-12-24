@@ -156,6 +156,10 @@ const checks = [
   },
   async () => { // a quick note, then the log
     const x = await open({ hash: '#field' }); await x.p.click('.view:not([hidden]) >> text=Quick note'); await x.p.fill('#dlg textarea', 'Lovely Orion'); await x.p.click('text=Save note'); await x.go('log'); await x.p.click('text=Log tonight'); ok(await x.p.inputValue('#dlg textarea').then(v => /Lovely Orion/.test(v)), '"Log tonight" opens the entry a quick note has started'); await x.p.selectOption('#dlg select', 'Clear'); await x.p.click('text=Save entry'); await x.settle(300); const l = await x.run(() => NG.util.store.get('log')); ok(l.length === 1 && l[0].sky === 'Clear' && /Lovely/.test(l[0].notes) && !x.errors.length, 'so the night stays in one entry', [l, x.errors]); await x.close();
+  },
+  async () => { // links that make no sense
+    const x = await open(), first = await x.run(() => NG.night), odd = []; for (const v of ['calendar/foo', 'calendar/2027-02-30', 'calendar/2027-13-01', 'calendar/0001-01-01', 'calendar/9999-12-31', 'calendar/99', 'sky/99999999999999999', 'sky/-9999999999999', 'sky/5', 'sky/Infinity', 'sky/nonsense', 'targets/nonsense']) { await x.go(v); const n = await x.run(() => NG.night), t = await x.text(v.startsWith('sky') ? '.skybar' : undefined); if (n !== first || junk(t) || /1969|1970/.test(t) || x.errors.length || !await x.run(() => NG.views.sky.peek === undefined || document.body.dataset.view !== 'sky' || Math.abs(NG.views.sky.peek.view().t - Date.now()) < 2 * 864e5)) odd.push([v, n, junk(t), x.errors.splice(0)]); } ok(!odd.length, 'links that make no sense are ignored', odd);
+    await x.go('calendar/2027-02-14'); ok(await x.run(() => NG.night) === '2027-02-14' && /February 2027/.test(await x.text()), 'and good ones still work'); await x.go('sky/' + Date.parse('2027-01-12T03:00:00Z')); ok(await x.run(() => NG.views.sky.peek.view().t) === Date.parse('2027-01-12T03:00:00Z') && !x.errors.length, 'to a time on the sky chart too', x.errors); await x.close();
   }
 ];
 // The checks above block service workers, so these two have their own. No routing here: it would switch off the browser's own cache
