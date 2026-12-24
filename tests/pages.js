@@ -5,7 +5,7 @@ const http = require('http'), fs = require('fs'), path = require('path'), { chro
 const MIME = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.svg': 'image/svg+xml', '.png': 'image/png', '.woff2': 'font/woff2', '.webmanifest': 'application/manifest+json' };
 const GRIB = Buffer.from(require('./grib.json').globe.b64, 'base64'), HOUR = 36e5, EVENING = '2027-01-08T20:00:00-07:00', SITE = { id: 's1', name: 'Test site', lat: 35.2, lon: -111.6, tz: 'America/Phoenix', tzOk: true, elev: 2100, sqm: 21.6 };
 const PAGES = ['forecast', 'targets', 'targets/NGC 1976', 'targets/planets', 'targets/plan', 'sky', 'map', 'events', 'calendar', 'passes', 'tools', 'tools/exposure', 'tools/eyepieces', 'tools/polar', 'tools/mount', 'tools/trails', 'tools/sky', 'tools/packing', 'log', 'log/seen', 'log/hours', 'sites', 'field'];
-let bad = 0, browser, base, hang = false; const ok = (c, m, x) => { if (!c) bad++; console.log((c ? 'ok    ' : 'FAIL  ') + m + (c || x === undefined ? '' : '   got ' + JSON.stringify(x))); };
+let bad = 0, browser, base, hang = false, stale = null; const ok = (c, m, x) => { if (!c) bad++; console.log((c ? 'ok    ' : 'FAIL  ') + m + (c || x === undefined ? '' : '   got ' + JSON.stringify(x))); };
 
 // ---------- made-up weather ----------
 const LEVELS = [1000, 925, 850, 700, 600, 500, 400, 300, 250, 200, 150, 100], HEIGHT = [100, 760, 1450, 3000, 4200, 5600, 7200, 9200, 10400, 11800, 13600, 16200];
@@ -151,16 +151,19 @@ const checks = [
     ok(await x.run(() => NG.fc.used) === 4 && /JMA\s+[^\n]*Not available from the weather service/.test(t) && !/GFS\s+[^\n]*Not available/.test(t) && !x.errors.length, 'a retired weather model is shown as unavailable in Settings, and the rest carry on', [await x.run(() => NG.fc.used), x.errors]); await x.close();
   }
 ];
-// The checks above block service workers, so this one has its own. No routing here: it would switch off the browser's own cache
+// The checks above block service workers, so these two have their own. No routing here: it would switch off the browser's own cache
 async function neighbours() { // everything on one web address shares the offline store
   const ctx = await browser.newContext(), p = await ctx.newPage(); await p.goto(base.replace('index.html', 'icon.svg')); await p.evaluate(() => Promise.all(['another-project-3', 'nightglass-1'].map(n => caches.open(n)))); await p.goto(base); await p.evaluate(() => navigator.serviceWorker.ready); await p.waitForFunction(() => navigator.serviceWorker.controller); const k = await p.evaluate(() => caches.keys()); ok(k.includes('another-project-3') && !k.includes('nightglass-1') && k.length === 2, 'a new version clears its own old copy and leaves other projects alone', k); await ctx.close();
+}
+async function freshCopy() { // GitHub Pages lets browsers keep files for ten minutes, which can span a new version
+  const ctx = await browser.newContext(), p = await ctx.newPage(), f = 'js/skyglow.js'; stale = f; await p.goto(base.replace('index.html', 'icon.svg')); const had = await p.evaluate(async u => (await fetch(u)).text(), f); stale = null; const kept = await p.evaluate(async u => (await fetch(u)).text(), f); await p.goto(base); await p.evaluate(() => navigator.serviceWorker.ready); const got = await p.evaluate(async u => (await caches.match(u)).text(), f); ok(had === '/* old */' && kept === had && got === fs.readFileSync(path.join(root, f), 'utf8'), 'the offline copy is made of new files, not ones the browser had kept', [had, kept, got.slice(0, 40)]); await ctx.close();
 }
 async function weakSignal() { // the saved copy opens when the connection hangs. Real clock, real service worker
   const ctx = await browser.newContext(), p = await ctx.newPage(); await ctx.route(u => u.hostname !== 'localhost', r => r.abort()); await p.goto(base); await p.evaluate(() => navigator.serviceWorker.ready); await p.waitForFunction(() => navigator.serviceWorker.controller); hang = true;
   const t = Date.now(); try { await p.goto(base, { waitUntil: 'domcontentloaded', timeout: 15000 }); await p.waitForSelector('#v-start h1', { timeout: 5000 }); ok(Date.now() - t < 9000, 'opens from the saved copy when the signal is too weak', Date.now() - t); } catch (e) { ok(false, 'opens from the saved copy when the signal is too weak', e.message.split('\n')[0]); } hang = false; await ctx.close();
 }
 (async () => {
-  const srv = http.createServer((q, r) => { if (hang) return; let f = path.join(root, decodeURIComponent(q.url.split('?')[0])); if (f.endsWith(path.sep)) f += 'index.html'; fs.readFile(f, (e, b) => { r.writeHead(e ? 404 : 200, { 'content-type': MIME[path.extname(f)] || 'text/plain' }); r.end(b || ''); }); }); await new Promise(r => srv.listen(0, r)); base = 'http://localhost:' + srv.address().port + '/index.html'; browser = await chromium.launch();
-  const todo = checks.slice(), work = async () => { while (todo.length) { const f = todo.shift(); try { await f(); } catch (e) { ok(false, 'a check stopped', e.message.split('\n').slice(0, 3).join(' ') + ' in ' + String(f).slice(0, 90)); } } }; await Promise.all([work(), work(), work()]); await neighbours(); await weakSignal();
+  const srv = http.createServer((q, r) => { if (hang) return; if (stale && q.url.endsWith(stale)) { r.writeHead(200, { 'content-type': 'text/javascript', 'cache-control': 'max-age=600' }); return r.end('/* old */'); } let f = path.join(root, decodeURIComponent(q.url.split('?')[0])); if (f.endsWith(path.sep)) f += 'index.html'; fs.readFile(f, (e, b) => { r.writeHead(e ? 404 : 200, { 'content-type': MIME[path.extname(f)] || 'text/plain' }); r.end(b || ''); }); }); await new Promise(r => srv.listen(0, r)); base = 'http://localhost:' + srv.address().port + '/index.html'; browser = await chromium.launch();
+  const todo = checks.slice(), work = async () => { while (todo.length) { const f = todo.shift(); try { await f(); } catch (e) { ok(false, 'a check stopped', e.message.split('\n').slice(0, 3).join(' ') + ' in ' + String(f).slice(0, 90)); } } }; await Promise.all([work(), work(), work()]); await neighbours(); await freshCopy(); await weakSignal();
   await browser.close(); srv.closeAllConnections(); srv.close(); console.log(bad ? '\n' + bad + ' failed' : '\nAll good'); process.exitCode = bad ? 1 : 0;
 })();
