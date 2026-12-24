@@ -79,6 +79,8 @@
   O.jupState = function (ms) { // for each moon: t in front of the disc, o behind it, s shadow on the disc, e in Jupiter's shadow
     const a = frameOf(ms), b = frameOf(ms, true), on = q => q.x * q.x + (q.y / FLAT) ** 2 < 1; return a.map((q, i) => ({ t: on(q) && q.z < 0, o: on(q) && q.z > 0, s: on(b[i]) && b[i].z < 0, e: on(b[i]) && b[i].z > 0 }));
   };
+  // the four moons in Jupiter radii from its centre, east and north as Jupiter's equator lies, and whether each can be seen; and the way its north points (J2000)
+  O.jupMoons = ms => { const a = frameOf(ms), st = O.jupState(ms); return { north: a.north, moons: a.map((q, i) => ({ name: MOONS[i][0].toUpperCase() + MOONS[i].slice(1), x: q.x, y: q.y, seen: !st[i].o && !st[i].e })) }; };
   O.shadowSpots = function (ms) { // where each moon's shadow falls on the disc, as we see it
     const a = frameOf(ms), b = frameOf(ms, true); return b.map((q, i) => { const d = q.x * q.x + (q.y / FLAT) ** 2; if (d >= 1 || q.z > 0) return null; const z = -Math.sqrt(1 - d), p = [0, 1, 2].map(k => q.x * b.east[k] + q.y * b.north[k] + z * b.u[k]); return dot(p, a.u) < 0 ? { i, x: dot(p, a.east), y: dot(p, a.north) } : null; }).filter(Boolean);
   };
