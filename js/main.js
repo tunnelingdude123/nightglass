@@ -11,9 +11,9 @@
   NG.nightX = key => NG.fc && NG.fc.nights.find(x => x.key === (key || NG.night)) || null;
 
   // ---------- navigation ----------
-  const NAV = [['forecast', 'Forecast'], ['targets', 'Targets'], ['sky', 'Sky'], ['map', 'Map'], ['calendar', 'Calendar'], ['passes', 'Passes'], ['tools', 'Tools'], ['log', 'Log']];
+  const NAV = [['forecast', 'Forecast'], ['targets', 'Targets'], ['sky', 'Sky'], ['map', 'Map'], ['events', 'Events'], ['calendar', 'Calendar'], ['passes', 'Passes'], ['tools', 'Tools'], ['log', 'Log']];
   NAV.forEach(([id, l], i) => $('#nav').append(h('a', { href: '#' + id, 'data-v': id, class: i > 3 ? 'extra' : null }, l)));
-  const MORE = { calendar: 'Moon phases, meteor showers, eclipses', passes: 'Space stations and northern lights', tools: 'Equipment, exposure, polar alignment', log: 'Your nights, what you have seen, hours captured' }; // on phones, four pages and a menu
+  const MORE = { events: 'What is coming up, filtered your way', calendar: 'Moon phases, meteor showers, eclipses', passes: 'Space stations and northern lights', tools: 'Equipment, exposure, polar alignment', log: 'Your nights, what you have seen, hours captured' }; // on phones, four pages and a menu
   const more = h('button', { class: 'more4', 'aria-haspopup': 'dialog', onclick: () => { const row = (t, d, run) => h('button', { onclick: () => { $('#dlg').close(); run(); } }, h('b', null, t), h('span', null, d)); NG.dialog('More', h('div', { class: 'ways' }, NAV.slice(4).map(([id, l]) => row(l, MORE[id], () => NG.go(id))), row('At the telescope', 'Big text for use in the dark', () => NG.go('field')), row('Settings', 'Units, limits, sources, backup', () => NG.openSettings()), row('Words explained', 'What the terms mean', () => NG.openTerms()))); } }, 'More'); $('#nav').append(more);
   NG.go = (v, arg) => { const t = '#' + v + (arg ? '/' + encodeURIComponent(arg) : ''); if (location.hash === t) route(); else location.hash = t; };
   let current = null; const ready = {};

@@ -18,6 +18,8 @@ The first time, type a town or coordinates and say what you like to look at. Aft
 
 **Map.** Live satellite and radar, light pollution, and forecast cloud, seeing, jet stream, smoke, dew and wind. "Find clear dark sky" looks for somewhere better within driving distance.
 
+**Events.** Everything coming up at your site, day by day for the next week, month, season or year: meteor showers, Moon phases, eclipses, Great Red Spot crossings, Jupiter's moons and their shadows, close pairings, stars and planets hidden by the Moon, oppositions, the Lunar X, Algol, comets and more. Filter by kind, by what you have to look with, by what is visible from where you are, or down to the highlights. Export what is left to your own calendar.
+
 **Calendar.** Moon phases, meteor showers, eclipses, planets, close pairings and the darkest weekends for any year, worked out for your site, plus a chart of every night of the year.
 
 **Passes.** ISS, Tiangong and Hubble, and whether aurora might reach you.
@@ -56,6 +58,8 @@ Plain HTML, CSS and JavaScript with no build step. Edit a file, reload the page.
     js/score.js        what a night is good for, the best night, forecast history
     js/targets.js      how targets are ranked
     js/solar.js        the Moon map, Jupiter's moons and the Red Spot
+    js/events.js       the yearly events: phases, showers, eclipses, planets, pairings
+    js/events-soon.js  the night by night ones: Red Spot, Jupiter's moons, Lunar X, Algol
     js/progress.js     what you have seen and captured
     js/explain.js      the explanations
     js/search.js       search everything

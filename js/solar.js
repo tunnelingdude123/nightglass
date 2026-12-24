@@ -68,10 +68,13 @@
   // ---------- Jupiter ----------
   const MOONS = ['io', 'europa', 'ganymede', 'callisto'], RJ = 71492 / 149597870.7, FLAT = 0.93513;
   // offsets of the four moons from Jupiter's centre in Jupiter radii, seen from here or from the Sun, equator level
+  // Jupiter's own place and tilt change slowly, so they are worked out every three hours and joined up in between, which is five times quicker
+  const NODE = 3 * 36e5, nodes = new Map(), slow = k => { let v = nodes.get(k); if (!v) { const t = k * NODE, g = vec(E.GeoVector('Jupiter', new Date(t), true)), back = new Date(t - Math.hypot(...g) * 499.004784e3); v = [g, vec(E.HelioVector('Jupiter', back)), vec(E.RotationAxis('Jupiter', back).north)]; if (nodes.size > 4000) nodes.clear(); nodes.set(k, v); } return v; };
+  let lastMoons = null; const moonsAt = back => { if (!lastMoons || lastMoons[0] !== back) lastMoons = [back, E.JupiterMoons(new Date(back))]; return lastMoons[1]; };
   function frameOf(ms, fromSun) {
-    const t = new Date(ms), g = vec(E.GeoVector('Jupiter', t, true)), back = new Date(ms - Math.hypot(...g) * 499.004784e3), u = unit(fromSun ? vec(E.HelioVector('Jupiter', back)) : g), pole = vec(E.RotationAxis('Jupiter', back).north);
+    const k = Math.floor(ms / NODE), f = ms / NODE - k, p = slow(k), q = slow(k + 1), [g, sun, pole] = p.map((v, i) => v.map((x, j) => U.lerp(x, q[i][j], f))), back = ms - Math.hypot(...g) * 499.004784e3, u = unit(fromSun ? sun : g);
     const north = unit(pole.map((v, k) => v - dot(pole, u) * u[k])), east = cross(north, u); // both square to the line of sight
-    const m = E.JupiterMoons(back), l = MOONS.map(k => { const v = vec(m[k]); return { x: dot(v, east) / RJ, y: dot(v, north) / RJ, z: dot(v, u) / RJ }; }); return Object.assign(l, { east, north, u });
+    const m = moonsAt(back), l = MOONS.map(k => { const v = vec(m[k]); return { x: dot(v, east) / RJ, y: dot(v, north) / RJ, z: dot(v, u) / RJ }; }); return Object.assign(l, { east, north, u });
   }
   O.jupState = function (ms) { // for each moon: t in front of the disc, o behind it, s shadow on the disc, e in Jupiter's shadow
     const a = frameOf(ms), b = frameOf(ms, true), on = q => q.x * q.x + (q.y / FLAT) ** 2 < 1; return a.map((q, i) => ({ t: on(q) && q.z < 0, o: on(q) && q.z > 0, s: on(b[i]) && b[i].z < 0, e: on(b[i]) && b[i].z > 0 }));
