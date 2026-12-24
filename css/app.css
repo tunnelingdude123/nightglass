@@ -177,3 +177,4 @@ dialog { background: var(--surface); color: var(--ink); border: 0; border-radius
 @media (prefers-reduced-motion: reduce) { *, *::before { animation-duration: .01s !important; transition-duration: .01s !important; } }
 @page { margin: 14mm; }
 @media print { .goodfor, .tips, .shots, .pop, .top, .nights, nav, .foot, .toasts, .noprint, .hd, .x, #redlight { display: none !important; } .printonly { display: block; margin-bottom: 8px; } canvas { max-width: 100%; height: auto !important; } input { border: 0 !important; padding: 0 !important; } .tablewrap { overflow: visible; } body { background: #fff; color: #000; --ink: #000; --ink2: #444; --line: #bbb; --surface: #fff; --bg: #fff; } .view { padding: 0; } }
+@media (max-width: 560px) { .mapbar { gap: 8px 10px; } .mapbar select { flex: 1 1 120px; min-width: 0; } .mapbar .time { min-width: 0; } }

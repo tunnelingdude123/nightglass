@@ -16,7 +16,7 @@ The first time, type a town or coordinates and say what you like to look at. Aft
 
 **Sky.** The whole sky at any time of night, cut off by your own trees and rooftops if you draw them. Type a name and it points to it.
 
-**Map.** Live satellite and radar, light pollution, and forecast cloud, seeing, jet stream, smoke, dew and wind. "Find clear dark sky" looks for somewhere better within driving distance.
+**Map.** Live satellite and radar, light pollution, and forecast cloud, seeing, jet stream, smoke, dew and wind. The cloud map is drawn straight from NOAA's model files: HRRR at 3 km for the next two days in the US, the National Blend after that, and GFS elsewhere. Play it to watch cloud move through the night. "Find clear dark sky" looks for somewhere better within driving distance.
 
 **Events.** Everything coming up at your site, day by day for the next week, month, season or year: meteor showers, Moon phases, eclipses, Great Red Spot crossings, Jupiter's moons and their shadows, close pairings, stars and planets hidden by the Moon, oppositions, the Lunar X, Algol, comets and more. Filter by kind, by what you have to look with, by what is visible from where you are, or down to the highlights. Export what is left to your own calendar.
 
@@ -55,6 +55,7 @@ Plain HTML, CSS and JavaScript with no build step. Edit a file, reload the page.
     js/sources.js      every outside feed, and the list of cloud models
     js/forecast.js     averaging, scoring, the sentence at the top
     js/seeing.js       the seeing calculation and its calibration
+    js/models.js       reads NOAA's model files for the forecast maps
     js/score.js        what a night is good for, the best night, forecast history
     js/targets.js      how targets are ranked
     js/solar.js        the Moon map, Jupiter's moons and the Red Spot
@@ -74,6 +75,6 @@ Both sets of checks run on GitHub after every push. When you change a file, rais
 
 ## Credits
 
-Weather: Open-Meteo (NOAA, ECMWF, DWD, Environment Canada, Met Office, Météo-France, JMA, CMA, CAMS), MET Norway, US National Weather Service. Space weather: NOAA SWPC. Satellite imagery: NASA GIBS, EUMETSAT. Radar: RainViewer. Light pollution: David Lorenz. Orbits: CelesTrak, Minor Planet Center. Meteor showers: International Meteor Organization. Sky photos: Digitized Sky Survey via CDS. Base maps: Esri, NASA, OpenStreetMap contributors.
+Weather: Open-Meteo (NOAA, ECMWF, DWD, Environment Canada, Met Office, Météo-France, JMA, CMA, CAMS), MET Norway, US National Weather Service. Forecast maps: NOAA HRRR, National Blend of Models and GFS, from the NOAA Open Data program. Space weather: NOAA SWPC. Satellite imagery: NASA GIBS, EUMETSAT. Radar: RainViewer. Light pollution: David Lorenz. Orbits: CelesTrak, Minor Planet Center. Meteor showers: International Meteor Organization. Sky photos: Digitized Sky Survey via CDS. Base maps: Esri, NASA, OpenStreetMap contributors.
 
 Code: Astronomy Engine (MIT), satellite.js (MIT), Leaflet (BSD-2). Typeface: Encode Sans (OFL). Stars: d3-celestial (BSD-3). Deep-sky data: OpenNGC (CC BY-SA 4.0) and Stellarium (GPL-2.0-or-later), so `data/dso.js` carries those licences if you share it.
