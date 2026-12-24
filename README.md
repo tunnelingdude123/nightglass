@@ -74,7 +74,7 @@ Plain HTML, CSS and JavaScript with no build step. Edit a file, reload the page.
     tests/pages.js     opens every page in a browser with made-up weather (needs Playwright)
     tests/feeds.js     asks every live service once whether it still answers as expected: node tests/feeds.js
 
-The first two sets of checks run on GitHub after every push. The live services are asked once a week, separately, so an outage elsewhere never holds up a change; if that one fails, a service has changed or is down. When you change a file the app uses, raise the number at the top of `sw.js` once before it goes to `main`, or people keep their old offline copy. `tests/run.js` fails if you forget.
+The first two sets of checks run on GitHub after every push. The live services are asked once a week, separately, so an outage elsewhere never holds up a change; if that one fails, a service has changed. A service that was only busy shows up as a warning. When you change a file the app uses, raise the number at the top of `sw.js` once before it goes to `main`, or people keep their old offline copy. `tests/run.js` fails if you forget.
 
 ## Credits
 

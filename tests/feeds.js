@@ -1,6 +1,7 @@
 /* Asks every live service once and checks that what the app reads from it is still there. The other tests use made-up weather, so
    they cannot notice when a real service changes. Needs Node and a connection:  node tests/feeds.js
-   GitHub runs it once a week. A failure means a service has changed or is down, not that the code broke. */
+   GitHub runs it once a week. A failure means a service has changed, not that the code broke. One that is only busy or out of reach is
+   marked "missed" instead: GitHub's machines share their addresses, so free services often turn them away. */
 'use strict';
 const fs = require('fs'), vm = require('vm'), path = require('path'), root = path.join(__dirname, '..'), AGENT = 'nightglass-feed-check', pause = ms => new Promise(r => setTimeout(r, ms));
 const live = (url, o) => fetch(url, Object.assign({}, o, { headers: Object.assign({ 'User-Agent': AGENT }, o && o.headers) })), mem = {}, g = { console, Date, Math, Intl, setTimeout, clearTimeout, TextEncoder, AbortController, Promise, Response, Blob, DecompressionStream, fetch: live, navigator: { language: 'en-US' }, localStorage: { getItem: k => k in mem ? mem[k] : null, setItem: (k, v) => { mem[k] = v; }, removeItem: k => { delete mem[k]; } } }; g.window = g; vm.createContext(g);
@@ -12,7 +13,7 @@ const picture = async url => { const r = await live(url), b = await r.arrayBuffe
 const grid = (id, what) => async () => { const t = Math.floor(Date.now() / HOUR) * HOUR + 6 * HOUR, p = await M.plan(id, t, t); must(p, 'no run found'); const v = M.at(await M.grid(id, p.run, p.hours[0], what), 39, -95); must(v != null && !isNaN(v), 'no value over Kansas'); };
 const FEEDS = {
   'Open-Meteo, cloud and ground': async () => { const r = await S.clouds(site), ids = S.MODELS.filter(m => m.kind === 'om').map(m => m.id); must(!r.gone.length, 'no longer knows ' + r.gone.join(', ')); const none = ids.filter(m => !r.m[m]); must(!none.length, 'nothing from ' + none.join(', ')); need(r.m.gfs_global, ['cloud_cover', 'cloud_cover_low', 'cloud_cover_mid', 'cloud_cover_high', 'temperature_2m', 'dew_point_2m', 'relative_humidity_2m', 'wind_speed_10m', 'wind_gusts_10m', 'precipitation'], 'GFS'); },
-  'Open-Meteo, how it refuses a model': async () => { const e = await S.get('https://api.open-meteo.com/v1/forecast?latitude=32&longitude=-111&hourly=cloud_cover&models=gfs_global,not_a_model').then(() => null, x => x); must(e && e.status === 400 && e.message.split(/\W+/).includes('not_a_model'), 'expected HTTP 400 naming the model, got ' + (e ? e.status + ' ' + e.message : 'an answer')); },
+  'Open-Meteo, how it refuses a model': async () => { const e = await S.get('https://api.open-meteo.com/v1/forecast?latitude=32&longitude=-111&hourly=cloud_cover&models=gfs_global,not_a_model').then(() => null, x => x); if (e && e.status !== 400) throw e; must(e && e.status === 400 && e.message.split(/\W+/).includes('not_a_model'), 'expected HTTP 400 naming the model, got ' + (e ? e.status + ' ' + e.message : 'an answer')); },
   'Open-Meteo, rain chance and vapour': async () => need(await S.extras(site), ['pop', 'vis', 'pwv', 'wx', 'pres']),
   'Open-Meteo, upper air': async () => { const r = await S.upper(site); for (const [id, n] of S.UPPER) { must(some(r.J[id]), 'no turbulence from ' + n); must(some(r.jet[id]), 'no jet stream from ' + n); } },
   'Open-Meteo, smoke and haze': async () => need(await S.air(site), ['aod', 'dust', 'pm']),
@@ -39,10 +40,11 @@ const FEEDS = {
   'Base maps, Esri': async () => { for (const l of ['Canvas/World_Dark_Gray_Base', 'Canvas/World_Light_Gray_Base', 'World_Street_Map', 'World_Topo_Map', 'World_Imagery', 'Reference/World_Boundaries_and_Places', 'Reference/World_Transportation']) await picture(MAP + l + '/MapServer/tile/5/12/8'); },
   'Base map, NASA': () => picture(GIBS + 'BlueMarble_ShadedRelief_Bathymetry/default/GoogleMapsCompatible_Level8/5/12/8.jpeg')
 };
+const away = e => [408, 429, 500, 502, 503, 504].includes(e.status) || /^timed out|^HTTP (429|5\d\d)/.test(e.message) || /TIMEOUT|ECONNRESET|ECONNREFUSED|EAI_AGAIN|UND_ERR_SOCKET/.test(e.cause && e.cause.code); // busy or out of reach, which says nothing about what it would have answered
 (async () => {
-  let bad = 0; for (const [name, check] of Object.entries(FEEDS)) {
+  let bad = 0, missed = 0; for (const [name, check] of Object.entries(FEEDS)) {
     let err; for (let i = 0; i < 2; i++) { try { await check(); err = null; break; } catch (e) { err = e; if (!i) await pause(+process.env.WAIT || 20e3); } } // a second go, since any service can stumble once
-    if (err) bad++; console.log((err ? 'FAIL  ' : 'ok    ') + name + (err ? ': ' + err.message + (err.cause ? ' (' + (err.cause.code || err.cause.message) + ')' : '') : ''));
+    const gone = err && away(err), line = name + (err ? ': ' + err.message + (err.cause ? ' (' + (err.cause.code || err.cause.message) + ')' : '') : ''); if (gone) missed++; else if (err) bad++; console.log((!err ? 'ok    ' : gone ? 'missed ' : 'FAIL  ') + line); if (err && process.env.CI) console.log('::' + (gone ? 'warning' : 'error') + '::' + line);
   }
-  console.log(bad ? '\n' + bad + ' of ' + Object.keys(FEEDS).length + ' feeds need a look' : '\nAll good'); process.exit(bad ? 1 : 0);
+  console.log('\n' + (bad ? bad + ' of ' + Object.keys(FEEDS).length + ' feeds need a look' : missed ? 'Nothing has changed in the ones that answered' : 'All good') + (missed ? ', ' + missed + ' could not be asked' : '')); process.exit(bad ? 1 : 0);
 })();
