@@ -47,11 +47,14 @@ window.NG = window.NG || {};
   U.round = (x, d) => { const p = Math.pow(10, d || 0); return Math.round(x * p) / p; };
 
   // ---------- storage: localStorage for settings, IndexedDB for forecasts, memory if both are blocked ----------
-  const mem = {};
+  const mem = {}, stuck = new Set(), copy = (k, dflt) => k in mem ? JSON.parse(mem[k]) : dflt; let warned = false; // stuck: changed here, but the browser would not save it
   U.store = {
-    get(k, dflt) { try { const v = localStorage.getItem('ng:' + k); return v == null ? (k in mem ? mem[k] : dflt) : JSON.parse(v); } catch (e) { return k in mem ? mem[k] : dflt; } },
-    set(k, v) { mem[k] = v; try { localStorage.setItem('ng:' + k, JSON.stringify(v)); return true; } catch (e) { return false; } },
-    del(k) { delete mem[k]; try { localStorage.removeItem('ng:' + k); } catch (e) { /* storage blocked */ } }
+    get(k, dflt) { if (stuck.has(k)) return copy(k, dflt); try { const v = localStorage.getItem('ng:' + k); return v == null ? copy(k, dflt) : JSON.parse(v); } catch (e) { return copy(k, dflt); } },
+    set(k, v) {
+      mem[k] = JSON.stringify(v); try { localStorage.setItem('ng:' + k, mem[k]); stuck.delete(k); if (!stuck.size) warned = false; return true; } catch (e) { stuck.add(k); }
+      if (!warned) { warned = true; U.toast('This browser would not save your changes, so they last only until you close this page. A backup keeps them.', { label: 'Save a backup', run: () => NG.backup() }); } return false;
+    },
+    del(k) { delete mem[k]; stuck.delete(k); try { localStorage.removeItem('ng:' + k); } catch (e) { /* storage blocked */ } }
   };
   let dbp;
   const db = () => dbp || (dbp = new Promise(res => {

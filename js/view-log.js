@@ -3,7 +3,7 @@
 (function (NG) {
   'use strict';
   const U = NG.util, A = NG.astro, T = NG.targets, P = NG.progress, h = U.h, V = NG.views; let el, q = '', tab = 'nights', cat = 'm';
-  const get = () => U.store.get('log', []), set = l => { if (!U.store.set('log', l)) U.toast('This browser would not save the entry. Back up from Settings.'); if (el && !el.hidden) draw(); };
+  const get = () => U.store.get('log', []), set = l => { U.store.set('log', l); if (el && !el.hidden) draw(); };
   const short = k => U.keyLabel(k, { month: 'short', day: 'numeric', year: 'numeric' });
   V.log = {
     title: 'Log', init(r) { el = r; }, update(why, arg) { if (why === 'forecast') return; if (['nights', 'seen', 'hours'].includes(arg)) tab = arg; draw(); }, repaint() { draw(); },

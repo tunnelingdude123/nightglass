@@ -42,6 +42,10 @@ const soon = (async () => {
   const al = async (a, b) => (await V.sky({ lat: 40, lon: -75, tz: 'UTC', elev: 0 }, a, b)).filter(e => e.kind === 'algol').map(e => e.t); near((await al(UTC(2026, 11, 19), UTC(2026, 11, 21)))[0], UTC(2026, 11, 20, 3, 50), 6 * 6e4, 'Algol\'s minimum'); near((await al(UTC(2022, 0, 22), UTC(2022, 0, 24)))[0], UTC(2022, 0, 23, 1, 46), 6 * 6e4, 'and five years earlier');
   ok(l.every(e => V.TYPES.some(t => t.id === e.kind)) && Object.keys(V.KINDS).every(k => V.TYPES.some(t => t.id === k)), 'every kind of event has a filter');
 })();
+{ // storage that is full
+  const set = g.localStorage.setItem, said = [], st = U.store, toast = U.toast; U.toast = m => said.push(m); st.set('full', { a: 1 }); g.localStorage.setItem = () => { throw new Error('quota'); }; const v = { a: 2 }, r = [st.set('full', v), st.set('full2', 1)]; v.a = 3; ok(!r[0] && !r[1] && st.get('full').a === 2, 'a change that could not be saved is not lost at once', st.get('full')); st.get('full').a = 9; ok(st.get('full').a === 2 && st.get('full') !== st.get('full'), 'and each reader gets a fresh copy'); ok(said.length === 1 && /backup/i.test(said[0]), 'one message says so, not one per write', said);
+  g.localStorage.setItem = set; st.set('full', { a: 4 }); mem['ng:full'] = '{"a":5}'; ok(st.get('full').a === 5, 'once it saves again, the saved copy counts'); st.del('full'); st.del('full2'); ok(st.get('full', 'none') === 'none', 'and deleting works'); U.toast = toast;
+}
 { // forecast map files. grib.json holds two small ones cut from real NOAA files, with the values ECMWF's own reader (ecCodes) finds in them
   const M = NG.models, want = JSON.parse(read('tests/grib.json')), dec = k => { const b = Buffer.from(want[k].b64, 'base64'); return M.decode(b.buffer.slice(b.byteOffset, b.byteOffset + b.length)); };
   for (const [k, n] of [['globe', 'a worldwide grid'], ['weave', 'a US grid with gaps and alternating rows']]) { const r = dec(k), w = want[k]; ok(r.g.nx === w.nx && r.g.ny === w.ny && w.values.every((x, i) => x == null ? Number.isNaN(r.v[i]) : Math.abs(r.v[i] - x) < 1e-3), 'reads ' + n); }
