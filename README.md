@@ -73,7 +73,7 @@ Plain HTML, CSS and JavaScript with no build step. Edit a file, reload the page.
     tests/run.js       checks the sums against published values: node tests/run.js
     tests/pages.js     opens every page in a browser with made-up weather (needs Playwright)
 
-Both sets of checks run on GitHub after every push. When you change a file, raise the number at the top of `sw.js`.
+Both sets of checks run on GitHub after every push. When you change a file the app uses, raise the number at the top of `sw.js` once before it goes to `main`, or people keep their old offline copy. The first set of checks fails if you forget.
 
 ## Credits
 
