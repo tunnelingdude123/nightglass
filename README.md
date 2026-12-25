@@ -48,6 +48,8 @@ Press `?` in the app for keyboard shortcuts. `R` turns everything on screen pure
 
 Open https://tunnelingdude123.github.io/nightglass/ on your phone and add it to the home screen. It also opens offline, or on a very weak signal, after the first visit. What you save stays on that device; use the backup in Settings to move it to another.
 
+Held upright, a phone gets its own layout. The forecast opens on the cloud map with the whole night under it, sunset to sunrise in one frame: cloud, transparency, seeing, Kp, Sun and Moon, wind, temperature and dew point. Tap an hour to read it out and move the map there, tap an icon to learn what it means, and switch to Detailed for every other row. The sky chart fills the screen; its Menu button leads to the other pages.
+
 To host your own copy, put the whole folder on any static web host. GitHub Pages, Netlify and Cloudflare Pages all have free plans.
 
 ## Changing things

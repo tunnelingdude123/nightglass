@@ -3,18 +3,24 @@
   'use strict';
   const U = NG.util, S = NG.sources, A = NG.astro, h = U.h, $ = U.$, V = NG.views;
   const us = /-(US|LR|MM)$/i.test(navigator.language || ''), uk = /-GB$/i.test(navigator.language || '');
-  const DEF = { theme: 'dusk', red: false, temp: us ? 'F' : 'C', wind: us || uk ? 'mph' : 'kmh', dist: us || uk ? 'mi' : 'km', clock: us || /-(AU|CA|IN|NZ|PH)$/i.test(navigator.language || '') ? '12' : '24', darkAt: -18, maxCloud: 25, maxGust: 9, minHours: 2, minAlt: 25, skipMoon: false, nightsOnly: true, simple: false, interest: 'deep', autoRed: false, open: { src: true }, weights: {}, notify: false };
+  const DEF = { theme: 'dusk', red: false, temp: us ? 'F' : 'C', wind: us || uk ? 'mph' : 'kmh', dist: us || uk ? 'mi' : 'km', clock: us || /-(AU|CA|IN|NZ|PH)$/i.test(navigator.language || '') ? '12' : '24', darkAt: -18, maxCloud: 25, maxGust: 9, minHours: 2, minAlt: 25, skipMoon: false, nightsOnly: true, simple: false, interest: 'deep', autoRed: false, open: { src: true }, simplePhone: true, openPhone: {}, weights: {}, notify: false };
   NG.settings = Object.assign({}, DEF, U.store.get('settings', {})); NG.DEFAULTS = DEF;
   NG.saveSettings = quiet => { U.store.set('settings', NG.settings); if (!quiet) NG.emit('settings'); };
+  NG.simple = () => U.small() ? NG.settings.simplePhone : NG.settings.simple; // phones start on Simple, and remember their own choice
   NG.sites = U.store.get('sites', []); NG.site = NG.sites.find(s => s.id === U.store.get('siteId')) || NG.sites[0] || null; NG.night = null; NG.fc = null;
   NG.saveSites = () => U.store.set('sites', NG.sites);
   NG.nightX = key => NG.fc && NG.fc.nights.find(x => x.key === (key || NG.night)) || null;
 
   // ---------- navigation ----------
   const NAV = [['forecast', 'Forecast'], ['targets', 'Targets'], ['sky', 'Sky'], ['map', 'Map'], ['events', 'Events'], ['calendar', 'Calendar'], ['passes', 'Passes'], ['tools', 'Tools'], ['log', 'Log']];
-  NAV.forEach(([id, l], i) => $('#nav').append(h('a', { href: '#' + id, 'data-v': id, class: i > 3 ? 'extra' : null }, l)));
-  const MORE = { events: 'What is coming up, filtered your way', calendar: 'Moon phases, meteor showers, eclipses', passes: 'Space stations and northern lights', tools: 'Equipment, exposure, polar alignment', log: 'Your nights, what you have seen, hours captured' }; // on phones, four pages and a menu
-  const more = h('button', { class: 'more4', 'aria-haspopup': 'dialog', onclick: () => { const row = (t, d, run) => h('button', { onclick: () => { $('#dlg').close(); run(); } }, h('b', null, t), h('span', null, d)); NG.dialog('More', h('div', { class: 'ways' }, NAV.slice(4).map(([id, l]) => row(l, MORE[id], () => NG.go(id))), row('At the telescope', 'Big text for use in the dark', () => NG.go('field')), row('Settings', 'Units, limits, sources, backup', () => NG.openSettings()), row('Words explained', 'What the terms mean', () => NG.openTerms()))); } }, 'More'); $('#nav').append(more);
+  NAV.forEach(([id, l], i) => $('#nav').append(h('a', { href: '#' + id, 'data-v': id, class: i > 3 ? 'extra' : null }, U.icon(id), h('span', null, l))));
+  // on phones, four pages and a menu. The sky chart hides the header and the tabs, so there the menu holds everything
+  NG.openMenu = function (all) {
+    const tile = (icon, l, run) => h('button', { onclick: () => { $('#dlg').close(); run(); } }, U.icon(icon), h('b', null, l));
+    NG.dialog(all ? 'Menu' : 'More', h('div', { class: 'menu' }, NAV.filter((n, i) => i > 3 || all && n[0] !== current).map(([id, l]) => tile(id, l, () => NG.go(id))), tile('field', 'At the telescope', () => NG.go('field')), all ? [tile('site', 'Change site', () => NG.openSites()), tile('torch', NG.settings.red ? 'Red light off' : 'Red light on', () => NG.toggleRed())] : null, tile('settings', 'Settings', () => NG.openSettings()), tile('words', 'Words explained', () => NG.openTerms())));
+  };
+  const more = h('button', { class: 'more4', 'aria-haspopup': 'dialog', onclick: () => NG.openMenu() }, U.icon('menu'), h('span', null, 'More')); $('#nav').append(more);
+  for (const [id, icon] of [['#findBtn', 'search'], ['#redBtn', 'torch']]) { const b = $(id); b.replaceChildren(U.icon(icon), h('span', null, b.textContent)); }
   NG.go = (v, arg) => { const t = '#' + v + (arg ? '/' + encodeURIComponent(arg) : ''); if (location.hash === t) route(); else location.hash = t; };
   let current = null; const ready = {};
   function route() {
@@ -106,7 +112,7 @@
   }
   const keepInView = b => { const p = b && b.parentElement; if (p && p.scrollWidth > p.clientWidth) { const l = b.offsetLeft - p.offsetLeft; if (l < p.scrollLeft || l + b.offsetWidth > p.scrollLeft + p.clientWidth) p.scrollTo({ left: l - 40, behavior: 'smooth' }); } };
   $('#nights').addEventListener('keydown', e => { const d = { ArrowRight: 1, ArrowLeft: -1 }[e.key]; if (d) { e.preventDefault(); e.stopPropagation(); shift(d); const s = U.$('#nights [aria-selected=true]'); if (s) s.focus(); } });
-  const shift = d => { const first = A.tonight(NG.site), k = U.keyAdd(NG.night, d); if (k >= first) NG.setNight(k); };
+  const shift = NG.shiftNight = d => { const first = A.tonight(NG.site), k = U.keyAdd(NG.night, d); if (k >= first) NG.setNight(k); };
   window.addEventListener('resize', U.debounce(() => { NG.draw.flush(); strip(); if (current && V[current].resize) V[current].resize(); }, 160));
 
   // ---------- look ----------
