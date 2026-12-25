@@ -12,9 +12,10 @@
     const p = { id, el, box, tall, key, draw, fold, near: false, was: null }; parts.push(p); return el;
   }
   const a = (href, text) => h('a', { href }, text), slot = () => Math.floor(Date.now() / 6e5), place = () => JSON.stringify([NG.site, NG.settings, root.clientWidth]), sky = () => [place(), NG.night, NG.fc && NG.fc.at, slot(), JSON.stringify(U.store.get('plans', {})), JSON.stringify(U.store.get('gear', [])), U.store.get('gearId')].join('|');
+  X.arrange = at => { const m = parts[0].el; if (U.small() ? m.nextSibling === at : m.parentNode === root) return; if (U.small()) at.before(m); else root.prepend(m); }; // on a phone the map leads, above the chart
   X.init = function (r, c) {
     root = r; chart = c; r.append(
-      part('map', 'Cloud map', h('button', { class: 'link', onclick: () => V.map.full() }, 'Open the full map'), 520, () => [NG.site.id, NG.site.lat, NG.site.lon, NG.site.name, NG.night, NG.settings.theme, NG.settings.nightsOnly, NG.settings.clock, NG.settings.dist, NG.sites.length, V.map.here(parts[0].box)].join('|'), box => { V.map.dock(box); parts[0].was = parts[0].key(); }),
+      part('map', 'Cloud map', h('button', { class: 'link', onclick: () => V.map.full() }, 'Open the full map'), 520, () => [NG.site.id, NG.site.lat, NG.site.lon, NG.site.name, NG.night, NG.settings.theme, NG.settings.nightsOnly, NG.settings.clock, NG.settings.dist, U.small(), NG.sites.length, V.map.here(parts[0].box)].join('|'), box => { V.map.dock(box); parts[0].was = parts[0].key(); }),
       part('sky', 'How high things get', a('#sky', 'Open the sky chart'), 620, sky, drawSky),
       h('div', { class: 'sectrow moonsoon' }, part('moon', 'The Moon', a('#targets/planets', 'Moon map'), 380, () => place() + NG.night, drawMoon), part('soon', 'The next three months', a('#events', 'All events, with filters'), 420, () => place() + U.dateKey(Date.now(), NG.site.tz) + JSON.stringify(NG.events.mine()), drawSoon)),
       h('div', { class: 'sectrow' }, part('passes', 'Passing over', a('#passes', 'All passes'), 110, () => place() + NG.night + slot(), drawPasses, true), part('aurora', 'Aurora', a('#passes', 'More on aurora'), 110, () => place() + slot(), box => V.passes.aurora(box, true), true)),
@@ -25,7 +26,7 @@
   function flush() { // nothing starts before the forecast is up (or known not to be coming): it is what people came for
     if (!NG.site || !NG.fc && !NG.loadErr || root.closest('.view').hidden) return;
     for (const p of parts) {
-      const shut = p.fold && NG.settings.simple && !opened[p.id]; if (shut) { if (p.was !== 'shut') { p.was = 'shut'; p.box.style.minHeight = 0; p.box.replaceChildren(h('button', { class: 'btn', 'aria-label': 'Show ' + p.el.querySelector('h2').textContent, onclick: () => { opened[p.id] = true; flush(); } }, 'Show')); } continue; }
+      const shut = p.fold && NG.simple() && !opened[p.id]; if (shut) { if (p.was !== 'shut') { p.was = 'shut'; p.box.style.minHeight = 0; p.box.replaceChildren(h('button', { class: 'btn', 'aria-label': 'Show ' + p.el.querySelector('h2').textContent, onclick: () => { opened[p.id] = true; flush(); } }, 'Show')); } continue; }
       const k = p.near && p.key(); if (!p.near || k === p.was) continue; if (p.was === 'shut') p.box.style.minHeight = p.tall + 'px'; p.was = k;
       try { p.draw(p.box, () => p.was === k); } catch (e) { console.error(p.id, e); p.box.replaceChildren(h('p', { class: 'empty' }, 'This part could not be worked out.')); }
     }

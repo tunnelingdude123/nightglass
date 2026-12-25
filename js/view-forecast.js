@@ -6,23 +6,26 @@
   V.forecast = {
     title: 'Forecast',
     init(root) {
-      el = root; box.intro = h('div'); box.v = h('div', { class: 'verdict' }); box.good = h('div', { class: 'goodfor' }); box.wrap = h('div'); box.fc = h('div', { class: 'fc' }); box.more = h('div');
-      const redo = () => { NG.saveSettings(true); chart.set(NG.fc); chart.goto(NG.night); };
-      box.hours = seg('Hours shown', [['Nights', true], ['All hours', false]], () => NG.settings.nightsOnly, v => { NG.settings.nightsOnly = v; redo(); }); box.depth = seg('How much detail', [['Simple', true], ['Detailed', false]], () => !!NG.settings.simple, v => { NG.settings.simple = v; redo(); });
-      box.bar = h('div', { class: 'chartbar' }, box.depth, box.hours, h('button', { class: 'btn', onclick: () => { NG.setNight(A.tonight(NG.site)); chart.goto(NG.night, true); } }, 'Tonight'), h('div', { class: 'legend' }, 'Good', h('i'), 'Bad'));
-      box.wrap.append(box.bar, box.fc); root.append(box.intro, box.v, box.good, box.wrap, box.more); chart = new NG.Chart(box.fc); V.forecast.chart = chart; NG.sections.init(box.more, chart);
+      el = root; box.intro = h('div'); box.v = h('div', { class: 'verdict' }); box.good = h('div', { class: 'goodfor' }); box.wrap = h('div', { class: 'chartwrap' }); box.fc = h('div', { class: 'fc' }); box.more = h('div');
+      const redo = () => { NG.saveSettings(true); chart.set(NG.fc); chart.goto(NG.night); NG.sections.update('settings'); };
+      box.hours = seg('Hours shown', [['Nights', true], ['All hours', false]], () => NG.settings.nightsOnly, v => { NG.settings.nightsOnly = v; redo(); }); box.depth = seg('How much detail', [['Simple', true], ['Detailed', false]], () => !!NG.simple(), v => { NG.settings[U.small() ? 'simplePhone' : 'simple'] = v; redo(); });
+      box.bar = h('div', { class: 'chartbar' }, box.depth, box.hours, h('button', { class: 'btn now', onclick: () => { NG.setNight(A.tonight(NG.site)); chart.goto(NG.night, true); } }, 'Tonight'), h('div', { class: 'legend' }, 'Good', h('i'), 'Bad'));
+      box.wrap.append(box.bar, box.fc); root.append(box.intro, box.v, box.good, box.wrap, box.more); chart = new NG.Chart(box.fc); V.forecast.chart = chart; NG.sections.init(box.more, chart); arrange();
     },
     update(why) {
       const f = NG.fc, far = !!f && !f.nights.some(x => x.key === NG.night) && NG.night > f.nights[f.nights.length - 1].key; box.wrap.hidden = !f || far; box.depth.sync(); box.hours.sync(); intro(); verdict(); good();
       if (far) chart.placed = false; else if (f && why !== 'night-chart') { if (why !== 'night') chart.set(f, why === 'forecast'); if (why !== 'forecast' || !chart.placed) { chart.goto(NG.night, why === 'night'); chart.placed = true; } }
       NG.sections.update(why);
     },
-    repaint() { chart.repaint(); this.update('settings'); }, resize() { NG.sections.update('size'); }, leave() { V.map.halt(); }
+    repaint() { chart.repaint(); this.update('settings'); }, resize() { arrange(); box.depth.sync(); if (NG.fc && !box.wrap.hidden && chart.refit()) chart.goto(NG.night); NG.sections.update('size'); }, leave() { V.map.halt(); }
   };
 
+  function arrange() { // phones: map, chart, then the words. Wider screens: the words first
+    if (U.small() !== (box.intro.nextSibling !== box.v)) if (U.small()) box.intro.after(box.wrap); else box.good.after(box.wrap); NG.sections.arrange(box.wrap);
+  }
   function intro() {
     if (!U.store.get('intro') || !NG.site) return box.intro.replaceChildren(); if (box.intro.children.length) return; const done = () => { U.store.del('intro'); box.intro.replaceChildren(); }, st = NG.settings;
-    box.intro.append(h('div', { class: 'tips' }, h('ol', null, h('li', null, h('b', null, 'Pick a night'), 'The strip at the top is the next ten nights. Bold means clear hours are likely.'), h('li', null, h('b', null, 'Bluer is better'), 'On every row of the chart, deep blue is good and pale is bad.'), h('li', null, h('b', null, 'Tap what you don\'t know'), 'Any word with a dotted line explains itself. ' + (st.simple ? 'The chart is on Simple; switch to Detailed for every source.' : '')), st.interest === 'deep' && !NG.targets.gear() ? h('li', null, h('b', null, 'Add your telescope'), h('button', { class: 'link', onclick: () => { done(); NG.go('tools', 'equipment'); } }, 'Choose it from a list'), ' and targets are ranked by how well they fit your frame.') : null), h('button', { class: 'btn', onclick: done }, 'Got it')));
+    box.intro.append(h('div', { class: 'tips' }, h('ol', null, h('li', null, h('b', null, 'Pick a night'), 'The strip at the top is the next ten nights. Bold means clear hours are likely.'), h('li', null, h('b', null, 'Bluer is better'), 'On every row of the chart, deep blue is good and pale is bad.'), h('li', null, h('b', null, 'Tap what you don\'t know'), 'Any word with a dotted line explains itself. ' + (NG.simple() ? 'The chart is on Simple; switch to Detailed for every source.' : '')), st.interest === 'deep' && !NG.targets.gear() ? h('li', null, h('b', null, 'Add your telescope'), h('button', { class: 'link', onclick: () => { done(); NG.go('tools', 'equipment'); } }, 'Choose it from a list'), ' and targets are ranked by how well they fit your frame.') : null), h('button', { class: 'btn', onclick: done }, 'Got it')));
   }
 
   // ---------- the headline ----------
