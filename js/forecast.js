@@ -46,6 +46,7 @@
       } else if (m.kind === 'met' && raw.metno) {
         c = onGrid(t, raw.metno.t, raw.metno.c, 6);
         if (w) { layer.cloud_cover_low.push([w, onGrid(t, raw.metno.t, raw.metno.lo, 6)]); layer.cloud_cover_mid.push([w, onGrid(t, raw.metno.t, raw.metno.mi, 6)]); layer.cloud_cover_high.push([w, onGrid(t, raw.metno.t, raw.metno.hi, 6)]); }
+        if (w && !om) for (const [v, k, gap] of [['temperature_2m', 'temp', 6], ['dew_point_2m', 'dew', 6], ['relative_humidity_2m', 'rh', 6], ['wind_speed_10m', 'ws', 6], ['wind_gusts_10m', 'gust', 0], ['precipitation', 'rain', 0]]) ground[v].push([w, onGrid(t, raw.metno.t, raw.metno[k], gap)]); // only as a stand-in, so the usual averages do not shift
       } else if (m.kind === 'nws' && raw.nws) c = onGrid(t, raw.nws.t, raw.nws.c, 0);
       if (c && c.some(x => x != null)) { f.src[m.id] = c; if (w) use.push([w, c]); }
     }
@@ -85,7 +86,7 @@
     for (let i = i0; i < i1; i++) {
       const from = Math.max(f.t[i], d[0]), to = Math.min(f.t[i] + H, d[1]); if (to <= from) continue;
       if (f.cloud[i] == null) { open = sky = null; continue; }
-      const why = f.cloud[i] > s.maxCloud ? 'cloud' : (f.pop[i] || 0) >= 50 || (f.rain[i] || 0) > 0.1 ? 'rain' : (f.gust[i] || 0) > s.maxGust ? 'wind' : s.skipMoon && f.moonAlt[i] > 0 && a.illum > 0.25 ? 'moon' : null;
+      const why = f.cloud[i] > s.maxCloud ? 'cloud' : (f.pop[i] || 0) >= 50 || (f.rain[i] || 0) > 0.1 ? 'rain' : (U.ok(f.gust[i]) ? f.gust[i] : f.wind[i] || 0) > s.maxGust ? 'wind' : s.skipMoon && f.moonAlt[i] > 0 && a.illum > 0.25 ? 'moon' : null;
       o.hours.push({ i, from, to, why, len: (to - from) / H });
       if (why !== 'cloud' && why !== 'rain' && to > now) { if (sky && Math.abs(sky.to - from) < 60e3) sky.to = to; else { sky = { from: Math.max(from, now), to }; skies.push(sky); } } else sky = null;
       if (!why && to > now) { const st = Math.max(from, now); if (open && Math.abs(open.to - from) < 60e3) open.to = to; else { open = { from: st, to }; o.windows.push(open); } } else open = null;
@@ -99,8 +100,8 @@
     let yes = 0, all = 0; const span = w ? idx.filter(i => f.t[i] + H > w.from + 6e5 && f.t[i] < w.to - 6e5) : idx; for (const id in f.src) { if (!S.weight(id)) continue; const c = span.map(i => f.src[id][i]).filter(U.ok); if (!c.length || c.length < span.length / 2) continue; all++; if (mean(c) <= s.maxCloud) yes++; } o.yes = yes; o.all = all;
     const why = {}; o.hours.forEach(h => { if (h.why) why[h.why] = (why[h.why] || 0) + 1; }); o.why = Object.keys(why).sort((x, y) => why[y] - why[x])[0] || null;
     o.over = d[1] <= now;
-    const need = Math.min(s.minHours, o.len * 0.8);
-    o.level = w && w.len >= need && o.spread < 28 ? 'go' : (w && w.len >= Math.min(1, need)) || (o.cloud < s.maxCloud + 20 && o.why === 'cloud') ? 'maybe' : 'no';
+    const need = Math.min(s.minHours, o.len * 0.8), blank = q => !!w && span.some(q); o.missing = [blank(i => f.gust[i] == null) && 'wind gusts', blank(i => f.rain[i] == null && f.pop[i] == null) && 'rain'].filter(Boolean); // no news is not good news
+    o.level = w && w.len >= need && o.spread < 28 && !o.missing.length ? 'go' : (w && w.len >= Math.min(1, need)) || (o.cloud < s.maxCloud + 20 && o.why === 'cloud') ? 'maybe' : 'no';
     return o;
   };
 
@@ -115,7 +116,7 @@
       head = x.why === 'wind' ? 'Too windy' : x.why === 'rain' ? 'Rain or snow likely' : x.why === 'moon' ? 'Clear, but the Moon is up' : x.cloud > 85 ? 'Clouded out' : x.cloud > 60 ? 'Mostly cloudy' : 'Cloudy on and off';
       if (x.why !== 'moon' && x.why !== 'wind') body.push('Average cloud through the dark hours is ' + Math.round(x.cloud) + '%.');
     } else {
-      head = whole ? (x.level === 'go' ? 'Clear all night' : 'Clear all night, if the average is right') : x.windows.length > 1 && x.total > w.len + 1 ? 'Clear in ' + (x.windows.length === 2 ? 'two spells' : 'spells') + ', best ' + T(w.from) + ' to ' + T(w.to) : 'Clear from ' + T(w.from) + ' to ' + T(w.to);
+      head = whole ? (x.level === 'go' ? 'Clear all night' : x.missing.length ? 'Clear all night, but ' + x.missing.join(' and ') + ' unknown' : 'Clear all night, if the average is right') : x.windows.length > 1 && x.total > w.len + 1 ? 'Clear in ' + (x.windows.length === 2 ? 'two spells' : 'spells') + ', best ' + T(w.from) + ' to ' + T(w.to) : 'Clear from ' + T(w.from) + ' to ' + T(w.to);
       if (whole) body.push(U.dur(Math.round(w.len * 6) / 6) + ' of darkness, ' + T(w.from) + ' to ' + T(w.to) + '.'); else body.push(U.dur(Math.round(w.len * 6) / 6) + ' of usable dark sky.');
     }
     const c = x.clearest, lost = {}; if (c && c.len > (w ? w.len : 0) + 0.9) { for (const q of x.hours) if (q.from < c.to && q.to > c.from && q.why) lost[q.why] = 1; const cut = lost.wind ? 'gusts pass your ' + U.wind(s.maxGust) + ' limit' : 'the Moon is up'; body.push(w ? 'The sky itself stays clear from ' + T(c.from) + ' to ' + T(c.to) + ', but ' + cut + ' for the rest.' : 'The sky is clear from ' + T(c.from) + ' to ' + T(c.to) + ', but ' + cut + '.'); }
@@ -123,6 +124,7 @@
       if (w) body.push(x.yes === x.all ? 'All ' + x.all + ' sources agree.' : x.yes + ' of ' + x.all + ' sources agree on that' + (x.spread > 28 ? ', and they differ a lot. Check again before you pack.' : '.'));
       else if (x.why === 'cloud') body.push(x.yes ? x.yes + ' of ' + x.all + ' sources still ' + (x.yes === 1 ? 'sees' : 'see') + ' it mostly clear, so check again later.' : 'All ' + x.all + ' sources agree.');
     }
+    if (w && x.missing.length) body.push('There is no forecast for ' + x.missing.join(' or ') + ', so check before you go.');
     if (w && U.ok(x.seeing)) seen.push(NG.seeing.word(x.seeing).toLowerCase() + ' seeing'); if (w && U.ok(x.ext)) seen.push(F.transWord(x.ext).toLowerCase() + ' transparency');
     if (seen.length) body.push('Expect ' + seen.join(' and ') + '.');
     if (w && x.minGap < 2) body.push('Dew is likely, so bring heaters.');
@@ -132,8 +134,9 @@
   F.levelWord = { go: 'Go', maybe: 'Maybe', no: 'No', light: 'No darkness', none: 'No data' };
 
   // Load everything for a site. Calls back as pieces arrive so the first chart is up fast.
-  F.load = async function (site, force, onPart) {
-    const raw = {}, part = (k, p) => p.then(v => { raw[k] = v; onPart(raw, k); }, e => { raw[k + 'Err'] = e.message; onPart(raw, k); });
+  // Pieces already on screen stay until their replacement is here. One that fails is dropped: the sources hand out their own saved copy while it is still worth showing.
+  F.load = async function (site, force, onPart, old) {
+    const raw = Object.assign({}, old), part = (k, p) => p.then(v => { raw[k] = v; delete raw[k + 'Err']; onPart(raw, k); }, e => { delete raw[k]; raw[k + 'Err'] = e.message; onPart(raw, k); });
     await Promise.all([part('om', S.clouds(site, force)), part('extra', S.extras(site, force)), part('upper', S.upper(site, force)), part('air', S.air(site, force)), part('metno', S.metno(site, force)), part('nws', S.nws(site, force)), part('kp', S.kp(force))]);
     return raw;
   };

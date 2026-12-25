@@ -19,7 +19,7 @@
   let current = null; const ready = {};
   function route() {
     let [v, arg] = location.hash.slice(1).split('/'); try { arg = arg && decodeURIComponent(arg); } catch (e) { arg = null; } const m = location.hash.match(/^#at=(-?[\d.]+),(-?[\d.]+)(?:,(.*))?$/);
-    if (m && Math.abs(m[1]) <= 90 && Math.abs(m[2]) <= 180) { let nm = ''; try { nm = decodeURIComponent(m[3] || ''); } catch (e) { /* mangled link: the place still works */ } history.replaceState(null, '', '#forecast'); NG.useSite({ lat: +m[1], lon: +m[2], name: nm.slice(0, 60) || 'Shared site' }, true); return; }
+    if (m && Math.abs(m[1]) <= 90 && Math.abs(m[2]) <= 180) { let nm = ''; try { nm = decodeURIComponent(m[3] || ''); } catch (e) { /* mangled link: the place still works */ } history.replaceState(null, '', '#forecast'); const p = { lat: +m[1], lon: +m[2], name: nm.slice(0, 60) || 'Shared site' }, was = NG.site; if (next(p)) NG.addSite(p); else { NG.useSite(p, true); undoLink(NG.site, was); } if (current) return; /* opened by the link: carry on and show the page */ }
     if (!V[v]) v = 'forecast'; if (!NG.site) v = 'start';
     U.$$('.view').forEach(e => { e.hidden = e.id !== 'v-' + v; }); U.$$('#nav a').forEach(a => a.dataset.v === v ? a.setAttribute('aria-current', 'page') : a.removeAttribute('aria-current')); const na = $('#nav [aria-current]'), nb = $('#nav'); if (na && nb.scrollWidth > nb.clientWidth) nb.scrollTo({ left: na.offsetLeft - nb.clientWidth / 2 + na.offsetWidth / 2 });
     const el = $('#v-' + v), changed = current !== v; if (changed && current && V[current].leave) V[current].leave(); current = v; document.body.dataset.view = v; more.classList.toggle('on', NAV.slice(4).some(n => n[0] === v)); $('#nights').hidden = v === 'start' || v === 'sites' || v === 'field'; $('#nav').hidden = v === 'start'; $('.foot').hidden = v === 'start';
@@ -28,18 +28,41 @@
   const tell = (why, arg) => { if (current && V[current]) V[current].update(why, arg); };
 
   // ---------- site ----------
+  const next = s => NG.sites.find(x => Math.abs(x.lat - s.lat) < 0.004 && Math.abs(x.lon - s.lon) < 0.004); // within about 450 m
+  // save: true keeps a new place unless there is a saved one next to it, which is opened instead; 'anyway' keeps it regardless
   NG.useSite = function (s, save) {
-    if (s.tz) s.tzOk = true; s = Object.assign({ id: 's' + Date.now().toString(36), tz: Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC' }, s); s.lat = U.round(U.clamp(s.lat, -90, 90), 5); s.lon = U.round(U.mod(s.lon + 180, 360) - 180, 5); if (!U.validTz(s.tz)) s.tz = 'UTC';
-    const old = NG.sites.find(x => Math.abs(x.lat - s.lat) < 0.004 && Math.abs(x.lon - s.lon) < 0.004); if (old) s = old; else if (save) { NG.sites.push(s); NG.saveSites(); }
+    if (s.tz && !s.id) s.tzOk = s.tzSeen = true; /* only a place fresh from search brings a zone that can be trusted */ s = Object.assign({ id: 's' + Date.now().toString(36), tz: Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC' }, s); s.lat = U.round(U.clamp(s.lat, -90, 90), 5); s.lon = U.round(U.mod(s.lon + 180, 360) - 180, 5); if (!U.validTz(s.tz)) s.tz = 'UTC';
+    const old = NG.sites.find(x => x.id === s.id) || save !== 'anyway' && next(s); if (old) s = old; else if (save) { NG.sites.push(s); NG.saveSites(); }
     NG.site = s; U.store.set('siteId', s.id); NG.fc = null; NG.raw = {}; NG.loadErr = null; passes = null; NG.night = A.tonight(s); if (V.forecast.chart) V.forecast.chart.placed = false; V.forecast.obs(null); header(); strip(); if (current) { if (current === 'start') { history.replaceState(null, '', '#forecast'); current = null; } route(); tell('site'); } load();
   };
+  NG.addSite = p => { const old = next(p), name = p.name; NG.useSite(p, true); if (old) U.toast(name + ' is right next to ' + old.name + ', so that one is open.', { label: 'Add it anyway', run: () => NG.useSite(p, 'anyway') }); else U.toast(name + ' saved'); };
+  function undoLink(s, was) { // a link adds its site to your list, so say so
+    U.toast(s.name + ' came with the link and is now one of your sites', { label: 'Undo', run: () => { NG.sites = NG.sites.filter(x => x.id !== s.id); NG.saveSites(); if (NG.site !== s) return; if (was) NG.useSite(NG.sites.find(x => x.id === was.id) || NG.sites[0]); else { U.store.del('siteId'); location.reload(); } } });
+  }
   NG.editSite = s => { NG.saveSites(); if (s === NG.site) { header(); rebuild(); } };
   async function fillSite(s) { // time zone, elevation and light pollution are looked up once, then kept
-    let ch = false; if (!s.tzOk || !U.ok(s.elev)) try { const p = await S.place(s.lat, s.lon); if (!s.tzOk && U.validTz(p.tz)) { if (p.tz !== s.tz) { s.tz = p.tz; if (s === NG.site) NG.night = A.tonight(s); } s.tzOk = true; } if (!U.ok(s.elev)) s.elev = Math.round(p.elev); ch = true; } catch (e) { /* try again next time */ }
+    let ch = false; if (!s.tzOk || !U.ok(s.elev)) try { const p = await S.place(s.lat, s.lon); if (!s.tzOk && U.validTz(p.tz)) { if (p.tz !== s.tz) { s.tz = p.tz; if (s === NG.site) NG.night = A.tonight(s); } s.tzOk = s.tzSeen = true; } if (!U.ok(s.elev)) s.elev = Math.round(p.elev); ch = true; } catch (e) { /* try again next time */ }
     if (!s.sqm && !s.sqmNone) try { const v = await S.sqm(s.lat, s.lon); if (v) { s.sqm = v; s.sqmFrom = 'atlas'; } else s.sqmNone = true; ch = true; } catch (e) { /* try again next time */ }
     if (ch) { NG.saveSites(); if (s === NG.site) { header(); strip(); rebuild(); if (!NG.fc) tell('site'); } }
   }
+  // Moving a site used to keep its old time zone. Check each saved zone once, and ask, because it may have been typed in on purpose
+  async function checkZones() {
+    const yr = new Date().getUTCFullYear(), same = (a, b) => Array.from({ length: 12 }, (_, m) => Date.UTC(yr, m, 15)).every(t => U.tzOffset(t, a) === U.tzOffset(t, b));
+    for (const { id } of NG.sites.filter(s => s.tzOk && !s.tzSeen)) {
+      const find = () => NG.sites.find(x => x.id === id), s = find(); if (!s) continue; let p; try { p = await S.place(s.lat, s.lon); } catch (e) { continue; /* try again next time */ }
+      const was = s.tz, done = tz => { const x = find(); if (!x || x.tz !== was) return; x.tz = tz; x.tzSeen = true; NG.saveSites(); if (tz !== was && x === NG.site) { NG.night = A.tonight(x); strip(); rebuild(); tell('site'); } }; if (!U.validTz(p.tz)) continue; if (same(p.tz, was)) { done(was); continue; }
+      const n = h('div', { class: 'notice zonenote' }, 'Times for ' + s.name + ' are shown in ' + was + ', but its coordinates are in ' + p.tz + '.', h('button', { class: 'btn', onclick: () => { n.remove(); done(p.tz); } }, 'Change to ' + p.tz), h('button', { class: 'btn', onclick: () => { n.remove(); done(was); } }, 'Keep ' + was)); $('#notice').after(n);
+    }
+  }
   function header() { const s = NG.site; $('#siteName').textContent = s ? s.name : 'Choose a site'; $('#siteSky').textContent = s && s.sqm ? 'Bortle ' + NG.glow.bortle(s.sqm) : ''; }
+
+  // Another tab saved something: take it in, or the next save here would write over it. Objects are kept, since forms and lookups may be holding them
+  const refill = (o, v) => { for (const k in o) if (!(k in v)) delete o[k]; return Object.assign(o, v); };
+  window.addEventListener('storage', e => {
+    if (e.key === 'ng:settings') { refill(NG.settings, Object.assign({}, DEF, U.store.get('settings', {}))); NG.emit('settings'); }
+    if (e.key !== 'ng:sites') return; const s = NG.site, was = s && [s.lat, s.lon, s.tz].join(); NG.sites = U.store.get('sites', []).map(n => { const o = NG.sites.find(x => x.id === n.id); return o ? refill(o, n) : n; }); if (!s) return;
+    if (!NG.sites.length) location.reload(); else if (!NG.sites.includes(s)) { NG.useSite(NG.sites[0]); U.toast(s.name + ' was removed in another tab'); } else if ([s.lat, s.lon, s.tz].join() !== was) NG.useSite(s); else { header(); rebuild(); if (current === 'sites') tell('site'); }
+  });
 
   // ---------- loading ----------
   // the main service normally carries the forecast; if it fails outright, the two that come from elsewhere will do
@@ -48,7 +71,7 @@
   async function load(force) {
     const s = NG.site, k = ++token; if (!s) return; $('#updated').textContent = 'Updating'; fillSite(s); NG.loadErr = null;
     S.nowObs(s).then(o => { if (k === token) V.forecast.obs(o); }).catch(() => {});
-    const raw = await NG.forecast.load(s, force, (r) => { if (k === token) { NG.raw = r; rebuild(); } }); if (k !== token) return;
+    const raw = await NG.forecast.load(s, force, (r) => { if (k === token) { NG.raw = r; rebuild(); } }, NG.raw); if (k !== token) return;
     if (!usable(raw)) { NG.loadErr = navigator.onLine === false ? 'You are offline and there is no saved forecast for this site. Targets, the sky chart, the calendar and the tools still work.' : 'The weather service did not answer (' + raw.omErr + '). Targets, the sky chart and the calendar still work.'; tell('forecast'); foot(); } NG.lastLoad = Date.now(); setTimeout(() => { if (k === token && NG.fc) { NG.score.remember(NG.fc); NG.score.keep(NG.fc); alerts(); } }, 400); // after the last piece has been worked in
   }
   NG.refresh = () => load(true);
@@ -115,6 +138,6 @@
     if (n >= 1 && n <= NAV.length) NG.go(NAV[n - 1][0]); else if (k === 'r') NG.toggleRed(); else if (k === 'f') NG.go('field'); else if (e.key === 'ArrowRight') shift(1); else if (e.key === 'ArrowLeft') shift(-1); else if (k === 't') NG.setNight(A.tonight(NG.site)); else if (k === 's') NG.openSites(); else if (e.key === ',') NG.openSettings(); else if (e.key === '?') NG.openAbout('keys'); else if (e.key === '/') NG.openSearch(); else return; e.preventDefault();
   });
 
-  NG.applyLook(); header(); if (NG.site) { NG.night = A.tonight(NG.site); strip(); } window.addEventListener('hashchange', route); route(); if (NG.site) { load(); autoRed(); } U.cache.prune(9 * 86400e3 * 24);
+  NG.applyLook(); header(); if (NG.site) { NG.night = A.tonight(NG.site); strip(); } window.addEventListener('hashchange', route); route(); if (NG.site) { load(); autoRed(); checkZones(); } U.cache.prune(9 * 86400e3 * 24);
   if ('serviceWorker' in navigator && /^https?:/.test(location.protocol)) navigator.serviceWorker.register('sw.js').catch(() => {});
 })(window.NG);

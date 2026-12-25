@@ -1,0 +1,22 @@
+name: Live feeds
+# Once a week, asks every outside service the app relies on whether it still answers in the way the app expects.
+# Kept apart from the other checks and not run on a push, so somebody else's outage cannot hold up a change.
+on:
+  schedule:
+    - cron: '11 0 * * 1' # Mondays, 00:11 UTC, just after the free services reset their daily limits
+  workflow_dispatch:
+  pull_request: # only when this check itself changes, to try it out
+    paths: [tests/feeds.js, .github/workflows/feeds.yml]
+permissions:
+  contents: read
+jobs:
+  feeds:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Ask each service once
+        run: node tests/feeds.js

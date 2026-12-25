@@ -47,11 +47,14 @@ window.NG = window.NG || {};
   U.round = (x, d) => { const p = Math.pow(10, d || 0); return Math.round(x * p) / p; };
 
   // ---------- storage: localStorage for settings, IndexedDB for forecasts, memory if both are blocked ----------
-  const mem = {};
+  const mem = {}, stuck = new Set(), copy = (k, dflt) => k in mem ? JSON.parse(mem[k]) : dflt; let warned = false; // stuck: changed here, but the browser would not save it
   U.store = {
-    get(k, dflt) { try { const v = localStorage.getItem('ng:' + k); return v == null ? (k in mem ? mem[k] : dflt) : JSON.parse(v); } catch (e) { return k in mem ? mem[k] : dflt; } },
-    set(k, v) { mem[k] = v; try { localStorage.setItem('ng:' + k, JSON.stringify(v)); return true; } catch (e) { return false; } },
-    del(k) { delete mem[k]; try { localStorage.removeItem('ng:' + k); } catch (e) { /* storage blocked */ } }
+    get(k, dflt) { if (stuck.has(k)) return copy(k, dflt); try { const v = localStorage.getItem('ng:' + k); return v == null ? copy(k, dflt) : JSON.parse(v); } catch (e) { return copy(k, dflt); } },
+    set(k, v) {
+      mem[k] = JSON.stringify(v); try { localStorage.setItem('ng:' + k, mem[k]); stuck.delete(k); if (!stuck.size) warned = false; return true; } catch (e) { stuck.add(k); }
+      if (!warned) { warned = true; U.toast('This browser would not save your changes, so they last only until you close this page. A backup keeps them.', { label: 'Save a backup', run: () => NG.backup() }); } return false;
+    },
+    del(k) { delete mem[k]; stuck.delete(k); try { localStorage.removeItem('ng:' + k); } catch (e) { /* storage blocked */ } }
   };
   let dbp;
   const db = () => dbp || (dbp = new Promise(res => {
@@ -71,8 +74,8 @@ window.NG = window.NG || {};
     },
     async set(k, v) {
       const rec = { at: Date.now(), v }; cmem[k] = rec;
-      const d = await db(); if (!d) return;
-      try { d.transaction('c', 'readwrite').objectStore('c').put(rec, k); } catch (e) { /* quota or private mode: memory copy still works */ }
+      const d = await db(); if (!d) return false; // answers whether it is on disk
+      return new Promise(res => { try { const t = d.transaction('c', 'readwrite'); t.oncomplete = () => res(true); t.onabort = () => res(false); t.objectStore('c').put(rec, k); } catch (e) { res(false); /* quota or private mode: memory copy still works */ } });
     },
     async prune(maxAge) {
       const d = await db(); if (!d) return;
@@ -110,6 +113,7 @@ window.NG = window.NG || {};
   const p2 = n => String(n).padStart(2, '0');
   U.dateKey = (ms, tz) => { const p = U.parts(ms, tz); return p.year + '-' + p2(p.month) + '-' + p2(p.day); };
   U.keyAdd = (key, n) => { const [y, m, d] = key.split('-').map(Number); return new Date(Date.UTC(y, m - 1, d + n)).toISOString().slice(0, 10); };
+  U.realKey = key => /^(19|20|21)\d\d-\d\d-\d\d$/.test(key) && !isNaN(Date.parse(key)) && U.keyAdd(key, 0) === key; // a date that exists, in years the sums are good for
   U.keyNoon = (key, tz) => { const [y, m, d] = key.split('-').map(Number); return U.fromLocal(y, m, d, 12, 0, tz); };
   U.nightKey = (ms, tz) => { const p = U.parts(ms, tz); const k = U.dateKey(ms, tz); return p.hour < 12 ? U.keyAdd(k, -1) : k; }; // a night is named for the evening it starts
   U.time = function (ms, tz, opt) {

@@ -33,7 +33,7 @@ Press `?` in the app for keyboard shortcuts. `R` turns everything on screen pure
 ## Good to know
 
 - Your sites, plans and log live in the browser you use, not in this folder. Settings has a backup button, and the log reminds you to use it.
-- If the main weather service is down, cloud still comes from MET Norway and, in the US, the National Weather Service.
+- If the main weather service is down, cloud still comes from MET Norway and, in the US, the National Weather Service. MET Norway also stands in for wind, rain and temperature. Where wind or rain is unknown, a night is never rated better than Maybe.
 - It needs a connection for new forecasts. Without one it shows the last forecast it saved. Targets, the sky chart, the calendar and most tools work offline.
 - Seeing is an estimate. It is better at telling good nights from bad ones than at predicting arcseconds. If you log your star sizes, it will offer a correction for your site.
 - Ratings and "Best" are judgements built from the forecast. Settings has the limits they use.
@@ -68,11 +68,13 @@ Plain HTML, CSS and JavaScript with no build step. Edit a file, reload the page.
     js/sky-gl.js       paints the stars, air and ground of the sky chart on the graphics card
     js/view-*.js       one file per page
     css/app.css        colours are at the top
+    css/fonts-inline.css  the fonts written into the page, only for opening it from disk
     data/              catalogues
     tests/run.js       checks the sums against published values: node tests/run.js
     tests/pages.js     opens every page in a browser with made-up weather (needs Playwright)
+    tests/feeds.js     asks every live service once whether it still answers as expected: node tests/feeds.js
 
-Both sets of checks run on GitHub after every push. When you change a file, raise the number at the top of `sw.js`.
+The first two sets of checks run on GitHub after every push. The live services are asked once a week, separately, so an outage elsewhere never holds up a change; if that one fails, a service has changed. A service that was only busy shows up as a warning. When you change a file the app uses, raise the number at the top of `sw.js` once before it goes to `main`, or people keep their old offline copy. `tests/run.js` fails if you forget.
 
 ## Credits
 

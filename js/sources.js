@@ -60,9 +60,12 @@
   // ---------- weather. Always asked for in GMT, so hours line up between services even in half-hour time zones ----------
   const SURF = ['cloud_cover', 'cloud_cover_low', 'cloud_cover_mid', 'cloud_cover_high', 'temperature_2m', 'dew_point_2m', 'relative_humidity_2m', 'wind_speed_10m', 'wind_gusts_10m', 'precipitation'];
   S.clouds = (site, force) => cached('om|' + at(site), 45 * MIN, async () => {
-    const ids = S.MODELS.filter(m => m.kind === 'om').map(m => m.id);
-    const j = await get(OM + q(site) + '&hourly=' + SURF.join(',') + '&models=' + ids.join(',') + '&past_days=1&forecast_days=11&wind_speed_unit=ms&timeformat=unixtime&timezone=GMT');
-    const out = { t: j.hourly.time.map(t => t * 1000), elev: j.elevation, m: {} };
+    const all = S.MODELS.filter(m => m.kind === 'om').map(m => m.id); let ids = all, j;
+    while (!j) try { j = await get(OM + q(site) + '&hourly=' + SURF.join(',') + '&models=' + ids.join(',') + '&past_days=1&forecast_days=11&wind_speed_unit=ms&timeformat=unixtime&timezone=GMT'); }
+    catch (e) { // one model it no longer knows makes it refuse all of them. The error names it, so ask again without; failing that, ask for the three that matter most
+      if (e.status !== 400) throw e; const named = e.message.split(/\W+/), left = ids.filter(m => !named.includes(m)), core = ['gfs_global', 'ecmwf_ifs', 'icon_seamless']; if (left.length < ids.length && left.length) ids = left; else if (ids.length > core.length) ids = core; else throw e;
+    }
+    const out = { t: j.hourly.time.map(t => t * 1000), elev: j.elevation, m: {}, gone: all.filter(m => !ids.includes(m)) };
     for (const id of ids) { const o = {}; let any = false; for (const v of SURF) { const a = j.hourly[v + '_' + id]; if (a && a.some(x => x != null)) { o[v] = r1(a); any = true; } } if (any && o.cloud_cover) out.m[id] = o; }
     return out;
   }, force);
@@ -96,7 +99,8 @@
   S.metno = (site, force) => cached('metno|' + at(site), 60 * MIN, async () => {
     const j = await get('https://api.met.no/weatherapi/locationforecast/2.0/complete?lat=' + site.lat.toFixed(4) + '&lon=' + site.lon.toFixed(4));
     const d = j.properties.timeseries, g = (o, k) => { const v = o.data.instant.details[k]; return v == null ? null : v; };
-    return { t: d.map(o => Date.parse(o.time)), c: d.map(o => g(o, 'cloud_area_fraction')), lo: d.map(o => g(o, 'cloud_area_fraction_low')), mi: d.map(o => g(o, 'cloud_area_fraction_medium')), hi: d.map(o => g(o, 'cloud_area_fraction_high')) };
+    const all = k => d.map(o => g(o, k)); return { t: d.map(o => Date.parse(o.time)), c: all('cloud_area_fraction'), lo: all('cloud_area_fraction_low'), mi: all('cloud_area_fraction_medium'), hi: all('cloud_area_fraction_high'),
+      ws: all('wind_speed'), gust: all('wind_speed_of_gust'), temp: all('air_temperature'), dew: all('dew_point_temperature'), rh: all('relative_humidity'), rain: d.map(o => { const n = o.data.next_1_hours, v = n && n.details && n.details.precipitation_amount; return v == null ? null : v; }) }; // gusts and hourly rain stop after about 60 hours
   }, force);
   const inUS = s => (s.lat > 24 && s.lat < 50 && s.lon > -125.5 && s.lon < -66) || (s.lat > 51 && s.lon < -129) || (s.lat > 18 && s.lat < 23 && s.lon > -161 && s.lon < -154) || (s.lat > 17.5 && s.lat < 18.7 && s.lon > -68 && s.lon < -64);
   S.inUS = inUS;

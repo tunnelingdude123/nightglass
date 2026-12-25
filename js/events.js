@@ -87,9 +87,14 @@
   // ---------- iCalendar export ----------
   const stamp = t => new Date(t).toISOString().replace(/[-:]/g, '').replace(/\.\d+/, ''), escI = s => String(s).replace(/\\/g, '\\\\').replace(/;/g, '\\;').replace(/,/g, '\\,').replace(/\n/g, '\\n');
   const fold = l => { const out = []; let s = l; while (new TextEncoder().encode(s).length > 74) { let n = 74; while (new TextEncoder().encode(s.slice(0, n)).length > 73) n--; out.push(s.slice(0, n)); s = ' ' + s.slice(n); } out.push(s); return out.join('\r\n'); };
-  V.ics = function (list, name) { // list: {from, to?, title, detail?, where?, alarm? minutes}
+  // things with no hour of their own: {day, days} for V.ics, or null. A dark weekend is Friday and Saturday night
+  V.allDay = (e, tz) => e.kind === 'dark' ? { day: U.keyAdd(U.nightKey(e.t, tz), -1), days: 2 } : e.kind === 'comet' || e.noTime ? { day: U.dateKey(e.t, tz), days: 1 } : null;
+  V.ics = function (list, name) { // list: {from, to?, title, detail?, where?, alarm? minutes, often? can happen twice in a day, day? and days? instead of from}
     const l = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//Nightglass//EN', 'CALSCALE:GREGORIAN', 'X-WR-CALNAME:' + escI(name || 'Nightglass')];
-    list.forEach((e, i) => { l.push('BEGIN:VEVENT', 'UID:' + stamp(e.from) + '-' + i + '-' + Math.abs([...e.title].reduce((h, c) => (h * 31 + c.charCodeAt(0)) | 0, 7)) + '@nightglass', 'DTSTAMP:' + stamp(Date.now()), 'DTSTART:' + stamp(e.from), 'DTEND:' + stamp(e.to || e.from + 3600e3), 'SUMMARY:' + escI(e.title)); if (e.detail) l.push('DESCRIPTION:' + escI(e.detail)); if (e.where) l.push('LOCATION:' + escI(e.where)); if (e.alarm) l.push('BEGIN:VALARM', 'ACTION:DISPLAY', 'DESCRIPTION:' + escI(e.title), 'TRIGGER:-PT' + e.alarm + 'M', 'END:VALARM'); l.push('END:VEVENT'); });
+    const used = {}, date = k => k.replace(/-/g, '');
+    list.forEach(e => { // the same event has to get the same UID every time, or exporting again fills the calendar with copies
+      const id = (e.day ? date(e.day) : e.often ? stamp(Math.round(e.from / 3600e3) * 3600e3).slice(0, 11) : stamp(e.from).slice(0, 8)) + '-' + ([...e.title + '|' + (e.where || '')].reduce((h, c) => (h * 31 + c.charCodeAt(0)) | 0, 7) >>> 0), n = used[id] = (used[id] || 0) + 1;
+      l.push('BEGIN:VEVENT', 'UID:' + id + (n > 1 ? '-' + n : '') + '@nightglass', 'DTSTAMP:' + stamp(Date.now()), ...(e.day ? ['DTSTART;VALUE=DATE:' + date(e.day), 'DTEND;VALUE=DATE:' + date(U.keyAdd(e.day, e.days))] : ['DTSTART:' + stamp(e.from), 'DTEND:' + stamp(e.to || e.from + 3600e3)]), 'SUMMARY:' + escI(e.title)); if (e.detail) l.push('DESCRIPTION:' + escI(e.detail)); if (e.where) l.push('LOCATION:' + escI(e.where)); if (e.alarm) l.push('BEGIN:VALARM', 'ACTION:DISPLAY', 'DESCRIPTION:' + escI(e.title), 'TRIGGER:-PT' + e.alarm + 'M', 'END:VALARM'); l.push('END:VEVENT'); });
     l.push('END:VCALENDAR'); return l.map(fold).join('\r\n') + '\r\n';
   };
 })(window.NG);

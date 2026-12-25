@@ -40,7 +40,7 @@
       !busy && jup() && F.days > X.JUPITER_DAYS ? h('p', { class: 'dim small evnote' }, 'Red Spot and Jupiter moon times are listed for the next ' + X.JUPITER_DAYS + ' days only, because the spot drifts.') : '',
       trouble ? h('p', { class: 'dim small evnote' }, trouble) : '', h('p', { class: 'dim small evnote' }, 'Jupiter events are listed only while it is well up in a dark sky here. Red Spot times can be off by 10 to 20 minutes. For space stations and aurora see ', h('a', { href: '#passes' }, 'Passes'), ', and for a month at a glance see the ', h('a', { href: '#calendar' }, 'Calendar'), '.'));
   }
-  const ics = (e, alarm) => ({ from: look(e), to: e.end > look(e) ? e.end : 0, title: e.title, detail: e.detail, where: NG.site.name, alarm });
+  const ics = (e, alarm) => ({ from: look(e), to: e.end > look(e) ? e.end : 0, title: e.title, detail: e.detail, where: NG.site.name, alarm, often: e.kind === 'spot' || e.kind === 'shadow' || e.kind === 'jmoon', ...X.allDay(e, NG.site.tz) });
   const WATCH = { spot: 1, shadow: 1, jmoon: 1, meteor: 1, close: 1, occult: 1, eclipse: 1, lunarx: 1, algol: 1 }; // happen at a time you have to be outside for
   function row(e) {
     const s = NG.site, t = look(e), f = NG.fc, i = f ? Math.floor((t - f.t[0]) / HR) : -1, c = WATCH[e.kind] && !e.hidden && i >= 0 && f.cloud ? f.cloud[i] : null, nk = U.nightKey(t, s.tz), can = WATCH[e.kind] && !e.hidden && !/solar/.test(e.title) && !e.day && nk >= A.tonight(s), jv = e.kind === 'spot' || e.kind === 'shadow' || e.kind === 'jmoon', g = X.gear(e);
