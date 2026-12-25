@@ -54,7 +54,7 @@
     f.low = average(layer.cloud_cover_low, n).avg; f.mid = average(layer.cloud_cover_mid, n).avg; f.high = average(layer.cloud_cover_high, n).avg;
     f.temp = average(ground.temperature_2m, n).avg; f.dew = average(ground.dew_point_2m, n).avg; f.rh = average(ground.relative_humidity_2m, n).avg;
     f.wind = average(ground.wind_speed_10m, n).avg; f.gust = average(ground.wind_gusts_10m, n).avg; f.rain = average(ground.precipitation, n).avg;
-    const ex = raw.extra || {}; f.pop = onGrid(t, ex.t, ex.pop, 0); f.vis = onGrid(t, ex.t, ex.vis, 0); f.pwv = onGrid(t, ex.t, ex.pwv, 0); f.wx = onGrid(t, ex.t, ex.wx, 0);
+    const ex = raw.extra || {}; f.pop = onGrid(t, ex.t, ex.pop, 0); f.vis = onGrid(t, ex.t, ex.vis, 0); f.pwv = onGrid(t, ex.t, ex.pwv, 0); f.wx = onGrid(t, ex.t, ex.wx, 0); f.wdir = onGrid(t, ex.t, ex.wdir, 0);
     const air = raw.air || {}; f.aod = onGrid(t, air.t, air.aod, 0); f.dust = onGrid(t, air.t, air.dust, 0); f.pm = onGrid(t, air.t, air.pm, 0);
     // seeing: one estimate per model, then the average
     f.seeSrc = {}; const jets = []; f.elev = U.ok(site.elev) ? site.elev : om ? om.elev : 0;

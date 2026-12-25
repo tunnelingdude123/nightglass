@@ -1,4 +1,4 @@
-/* Forecast page: tonight in a sentence, what it is good for, the facts, the chart, and the night laid out in order. */
+/* Forecast page: tonight in a sentence, what it is good for, the facts, the chart, and below it everything else about the night, so one page has it all (sections.js). */
 (function (NG) {
   'use strict';
   const U = NG.util, A = NG.astro, C = NG.score, h = U.h, V = NG.views = NG.views || {}, H = 3600e3; let el, chart, box = {};
@@ -6,20 +6,19 @@
   V.forecast = {
     title: 'Forecast',
     init(root) {
-      el = root; box.intro = h('div'); box.v = h('div', { class: 'verdict' }); box.good = h('div', { class: 'goodfor' }); box.wrap = h('div'); box.fc = h('div', { class: 'fc' }); box.also = h('div', { class: 'also' });
+      el = root; box.intro = h('div'); box.v = h('div', { class: 'verdict' }); box.good = h('div', { class: 'goodfor' }); box.wrap = h('div'); box.fc = h('div', { class: 'fc' }); box.more = h('div');
       const redo = () => { NG.saveSettings(true); chart.set(NG.fc); chart.goto(NG.night); };
       box.hours = seg('Hours shown', [['Nights', true], ['All hours', false]], () => NG.settings.nightsOnly, v => { NG.settings.nightsOnly = v; redo(); }); box.depth = seg('How much detail', [['Simple', true], ['Detailed', false]], () => !!NG.settings.simple, v => { NG.settings.simple = v; redo(); });
       box.bar = h('div', { class: 'chartbar' }, box.depth, box.hours, h('button', { class: 'btn', onclick: () => { NG.setNight(A.tonight(NG.site)); chart.goto(NG.night, true); } }, 'Tonight'), h('div', { class: 'legend' }, 'Good', h('i'), 'Bad'));
-      box.wrap.append(box.bar, box.fc); root.append(box.intro, box.v, box.good, box.wrap, box.also); chart = new NG.Chart(box.fc); V.forecast.chart = chart;
+      box.wrap.append(box.bar, box.fc); root.append(box.intro, box.v, box.good, box.wrap, box.more); chart = new NG.Chart(box.fc); V.forecast.chart = chart; NG.sections.init(box.more, chart);
     },
     update(why) {
       const f = NG.fc, far = !!f && !f.nights.some(x => x.key === NG.night) && NG.night > f.nights[f.nights.length - 1].key; box.wrap.hidden = !f || far; box.depth.sync(); box.hours.sync(); intro(); verdict(); good();
       if (far) chart.placed = false; else if (f && why !== 'night-chart') { if (why !== 'night') chart.set(f, why === 'forecast'); if (why !== 'forecast' || !chart.placed) { chart.goto(NG.night, why === 'night'); chart.placed = true; } }
-      if (why === 'night-chart' || why === 'forecast' && box.alsoFor === NG.night + NG.site.id) later(); else also(); // forecasts arrive in seven pieces, so wait for them to settle before ranking everything again
+      NG.sections.update(why);
     },
-    repaint() { chart.repaint(); this.update('settings'); }
+    repaint() { chart.repaint(); this.update('settings'); }, resize() { NG.sections.update('size'); }, leave() { V.map.halt(); }
   };
-  const later = U.debounce(() => { if (el && !el.hidden) also(); }, 450);
 
   function intro() {
     if (!U.store.get('intro') || !NG.site) return box.intro.replaceChildren(); if (box.intro.children.length) return; const done = () => { U.store.del('intro'); box.intro.replaceChildren(); }, st = NG.settings;
@@ -61,33 +60,5 @@
   function share(v) {
     const s = NG.site, n = A.night(s, NG.night), x = NG.nightX(), m = C.night(NG.fc, x), T = t => U.time(t, s.tz), text = s.name + ', ' + U.keyLabel(NG.night) + '\n' + v.head + '. ' + v.body + '\nDark ' + (n.dark ? T(n.dark[0]) + ' to ' + T(n.dark[1]) : 'never') + '. Moon ' + Math.round(n.illum * 100) + '% lit.' + (m ? '\n' + C.ORDER.map(k => C.KINDS[k] + ': ' + m[k].word.toLowerCase()).join('. ') + '.' : '') + (x && U.ok(x.cloud) ? '\nAverage cloud ' + Math.round(x.cloud) + '% across ' + x.all + ' sources.' : '');
     if (navigator.share && matchMedia('(pointer: coarse)').matches) navigator.share({ title: 'Nightglass', text }).catch(e => { if (e.name !== 'AbortError') U.copy(text, 'Summary'); }); else U.copy(text, 'Summary');
-  }
-
-  // ---------- the night in order ----------
-  const known = new Map(), planet = (p, s, n) => { const k = [p, s.id, s.lat, s.lon, n.key].join('|'); if (!known.has(k)) { if (known.size > 80) known.clear(); known.set(k, A.planetTonight(p, s, n)); } return known.get(k); };
-  function order(s, key, passes, year) {
-    const n = A.night(s, key), l = [], T = t => U.time(t, s.tz), add = (t, title, sub, go) => { if (t && t >= n.t0 && t < n.t1) l.push({ t, title, sub, go }); }, x = NG.nightX(key), deep = n.naut || n.down;
-    add(n.sunset, 'Sunset'); if (n.dark) { add(n.astroDusk, 'Fully dark', U.dur(n.darkHours) + ' of it'); add(n.astroDawn, 'First light'); } else if (n.naut) { add(n.nautDusk, 'As dark as it gets begins', 'The Sun never drops 18° below the horizon tonight'); add(n.nautDawn, 'Sky brightens'); } add(n.sunrise, 'Sunrise');
-    if (n.moonrise > n.sunset && n.moonrise < n.sunrise) add(n.moonrise, 'Moon rises', Math.round(n.illum * 100) + '% lit'); if (n.moonset > n.sunset && n.moonset < n.sunrise) add(n.moonset, 'Moon sets', n.illum > 0.2 ? 'Darker sky from here' : '');
-    if (deep) for (const p of ['Venus', 'Mars', 'Jupiter', 'Saturn']) { const q = planet(p, s, n), inD = t => t > deep[0] && t < deep[1], go = ['targets', 'planets']; if (q.bestAlt < 12) continue; if (inD(q.transit)) add(q.transit, p + ' highest', Math.round(q.transitAlt) + '° up, magnitude ' + q.mag.toFixed(1), go); else if (inD(q.rise)) add(q.rise, p + ' rises', 'Magnitude ' + q.mag.toFixed(1), go); else if (inD(q.set)) add(q.set, p + ' sets', 'Look earlier', go); }
-    if (x && x.best && x.best.len < x.len * 0.9) { add(x.best.from > n.dark?.[0] + 9e5 ? x.best.from : null, 'Clouds clear', 'By the average forecast'); add(x.best.to < n.dark?.[1] - 9e5 ? x.best.to : null, 'Clouds return', 'By the average forecast'); }
-    for (const p of passes || []) if (p.start.t >= n.t0 && p.start.t < n.t1 && (p.mag < 2.5 || p.id === 25544)) add(p.start.t, p.sat + ' passes over', Math.round(p.top.alt) + '° up in the ' + U.compass(p.top.az) + ', magnitude ' + p.mag.toFixed(1), ['sky', String(p.top.t)]);
-    for (const e of year || []) if (e.kind === 'meteor' && e.bestT >= n.t0 && e.bestT < n.t1) add(e.bestT, e.title.replace(' peak', '') + ' at their best', (e.detail.match(/about \d+ an hour/) || [''])[0].replace(/^a/, 'A') + ' under your sky'); else if (e.kind === 'eclipse' && !e.hidden && e.t >= n.t0 && e.t < n.t1) add(e.t, e.title, 'Middle of the eclipse');
-    for (const p of U.store.get('plans', {})[s.id + '|' + key] || []) if (p.from) { const o = NG.targets.byId(p.id); add(p.from, 'Your plan: ' + (o ? NG.targets.full(o) : p.id), 'Until ' + T(p.to), ['targets', 'plan']); }
-    return l.sort((a, b) => a.t - b.t);
-  }
-  function orderEl(s, key, passes, year) {
-    const l = order(s, key, passes, year), now = Date.now(), ul = h('ol', { class: 'order' }), tonight = key === A.tonight(s); let marked = !tonight || !l.length || now < l[0].t || now > l[l.length - 1].t;
-    for (const e of l) { if (!marked && e.t > now) { ul.append(h('li', { class: 'nowrow' }, h('time', null, U.time(now, s.tz)), h('span', null, 'Now'))); marked = true; } ul.append(h('li', { class: tonight && e.t < now ? 'past' : '' }, h('time', null, U.time(e.t, s.tz)), h('div', null, e.go ? h('button', { class: 't', onclick: () => NG.go(...e.go) }, e.title) : h('b', null, e.title), e.sub ? h('span', null, e.sub) : null))); }
-    return [h('h2', null, tonight ? 'Tonight, in order' : 'The night, in order'), l.length ? ul : h('p', { class: 'empty' }, 'The Sun stays up all day.')];
-  }
-
-  function also() {
-    const s = NG.site, key = NG.night, f = NG.fc, c = NG.targets.context(s, key, f), fov = NG.targets.fov(NG.targets.gear()), top = NG.targets.rank(c, {}, fov).slice(0, 5), T = t => U.time(t, s.tz), same = () => NG.night === key && NG.site === s; box.alsoFor = key + s.id; let passes = box.p && box.p.k === s.id ? box.p.v : null, year = box.y && box.y.k === s.id + key.slice(0, 4) ? box.y.v : null;
-    const N = h('div', null, orderEl(s, key, passes, year)), redraw = () => { if (same()) N.replaceChildren(...orderEl(s, key, passes, year)); };
-    const A1 = h('div', null, h('h2', null, 'Worth pointing at'), top.length ? h('ul', { class: 'list' }, top.map(r => h('li', null, h('button', { class: 't', onclick: () => NG.go('targets', r.o.id) }, NG.targets.label(r.o) + (r.o.name ? ' ' + r.o.name : '')), h('span', { class: 'dim' }, Math.round(r.bestAlt) + '° at ' + U.time(r.best, s.tz, 'short')), h('span', null, NG.targets.TYPES[r.o.type] + (r.known ? ', ' + U.dur(U.round(r.clear * 2) / 2) + ' up in clear dark sky' : ', up for ' + U.dur(U.round(r.hours * 2) / 2)))))) : h('p', { class: 'empty' }, 'Nothing clears your minimum altitude in darkness.'), h('a', { class: 'more', href: '#targets' }, 'All targets'));
-    const old = box.also.children, keep = old.length === 4 && box.also._k === key + s.id, P = keep ? old[2] : h('div', null, h('h2', null, 'Passing over'), h('p', { class: 'wait' }, 'Working out passes')), E = keep ? old[3] : h('div', null, h('h2', null, 'Coming up'), h('p', { class: 'wait' }, 'Checking the calendar')); box.also.replaceChildren(N, A1, P, E); box.also._k = key + s.id;
-    NG.getPasses().then(r => { box.p = { k: s.id, v: r.passes }; if (!same()) return; passes = r.passes; redraw(); const n = A.night(s, key), l = r.passes.filter(p => p.start.t >= n.t0 && p.start.t < n.t1 && p.end.t > Date.now()).slice(0, 5); P.replaceChildren(h('h2', null, 'Passing over'), l.length ? h('ul', { class: 'list' }, l.map(p => h('li', null, h('button', { class: 't', onclick: () => NG.go('sky', String(p.top.t)) }, p.sat), h('span', { class: 'dim' }, T(p.start.t)), h('span', null, 'Climbs to ' + Math.round(p.top.alt) + '° in the ' + U.compass(p.top.az) + ', magnitude ' + p.mag.toFixed(1))))) : h('p', { class: 'empty' }, n.t0 > Date.now() + 8 * 86400e3 ? 'Orbits are only predictable about a week ahead.' : key === A.tonight(s) ? 'No bright station or Hubble passes left tonight.' : 'No bright station or Hubble passes this night.'), h('a', { class: 'more', href: '#passes' }, 'All passes and aurora')); }).catch(e => { if (same()) P.replaceChildren(h('h2', null, 'Passing over'), h('p', { class: 'empty' }, 'Orbit data did not load: ' + e.message + '.')); });
-    const y = +key.slice(0, 4), t0 = U.keyNoon(key, s.tz) - 12 * H; Promise.all([NG.events.year(s, y), NG.events.year(s, y + 1)]).then(a => { box.y = { k: s.id + key.slice(0, 4), v: a.flat() }; if (!same()) return; year = a.flat(); redraw(); const l = a.flat().concat(NG.events.mine().map(m => ({ kind: 'mine', t: m.t, key: U.dateKey(m.t, s.tz), title: m.title, detail: m.detail || '' }))).filter(e => e.t >= t0 && !e.hidden && (e.kind !== 'moon' || e.q % 2 === 0)).sort((p, q) => p.t - q.t).slice(0, 5); E.replaceChildren(h('h2', null, 'Coming up'), h('ul', { class: 'list' }, l.map(e => h('li', null, h('a', { class: 't', href: '#calendar/' + e.key }, e.title), h('span', { class: 'dim' }, U.day(e.t, s.tz, { month: 'short', day: 'numeric' })), h('span', null, e.detail.split('. ')[0].replace(/\.$/, '') + '.')))), h('a', { class: 'more', href: '#calendar' }, 'Full calendar')); });
   }
 })(window.NG);
